@@ -2,28 +2,28 @@
    One palette drives the navbar, sidebar, footer and code board so they read as
    a single surface. Tweak colours here rather than in individual rules. */
 :root {
-  --bg-base: #0b0217;
-  --violet-950: #1a0636;
-  --violet-900: #2e0b5c;
-  --violet-800: #4c1d95;
-  --violet-600: #7c3aed;
-  --violet-400: #a78bfa;
-  --fuchsia-600: #c026d3;
-  --fuchsia-400: #e879f9;
-  --indigo-600: #4f46e5;
-  --text-soft: #d8c8f5;
+  --bg-base: #0a0b0e;
+  --accent-950: #12151b;
+  --accent-900: #1a1e27;
+  --accent-800: #1e3a8a;
+  --accent-600: #3b82f6;
+  --accent-400: #93c5fd;
+  --accent2-600: #2563eb;
+  --accent2-400: #60a5fa;
+  --accent3-600: #1d4ed8;
+  --text-soft: #d4d8e0;
 
   /* Shared bar gradient (navbar, sidebar, footer). */
   --bar-gradient: linear-gradient(115deg,
-      rgba(26, 6, 54, 0.94) 0%,
-      rgba(58, 14, 110, 0.92) 30%,
-      rgba(96, 22, 140, 0.90) 50%,
-      rgba(46, 16, 101, 0.92) 70%,
-      rgba(26, 6, 54, 0.94) 100%);
+      rgba(15, 17, 22, 0.94) 0%,
+      rgba(22, 26, 34, 0.92) 30%,
+      rgba(30, 41, 59, 0.90) 50%,
+      rgba(20, 24, 32, 0.92) 70%,
+      rgba(15, 17, 22, 0.94) 100%);
   --accent-line: linear-gradient(90deg,
-      transparent, var(--violet-600), var(--fuchsia-400), var(--indigo-600), transparent);
-  --board-tint: rgba(12, 3, 28, 0.58);
-  --gutter-tint: rgba(28, 8, 56, 0.55);
+      transparent, var(--accent-600), var(--accent2-400), var(--accent3-600), transparent);
+  --board-tint: rgba(8, 10, 14, 0.58);
+  --gutter-tint: rgba(16, 19, 26, 0.55);
   --gradient-speed: 18s;
 }
 
@@ -31,7 +31,7 @@ body {
   font-family: "Courier New", monospace;
   color: var(--text-soft);
   background: var(--bg-base);
-  background-image: linear-gradient(160deg, #0b0217 0%, #150431 55%, #0b0217 100%);
+  background-image: linear-gradient(160deg, #0a0b0e 0%, #11141a 55%, #0a0b0e 100%);
   background-attachment: fixed;
 }
 
@@ -57,7 +57,7 @@ body {
   height: 70vmax;
   top: -25vmax;
   left: -20vmax;
-  background: radial-gradient(circle, rgba(124, 58, 237, 0.42) 0%, rgba(124, 58, 237, 0) 65%);
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.16) 0%, rgba(59, 130, 246, 0) 65%);
   animation: auroraDriftA 26s ease-in-out infinite alternate;
 }
 
@@ -66,7 +66,7 @@ body {
   height: 60vmax;
   bottom: -25vmax;
   right: -15vmax;
-  background: radial-gradient(circle, rgba(192, 38, 211, 0.32) 0%, rgba(192, 38, 211, 0) 65%);
+  background: radial-gradient(circle, rgba(96, 165, 250, 0.10) 0%, rgba(96, 165, 250, 0) 65%);
   animation: auroraDriftB 32s ease-in-out infinite alternate;
 }
 
@@ -75,7 +75,7 @@ body {
   height: 50vmax;
   top: 25%;
   left: 35%;
-  background: radial-gradient(circle, rgba(79, 70, 229, 0.28) 0%, rgba(79, 70, 229, 0) 65%);
+  background: radial-gradient(circle, rgba(148, 163, 184, 0.10) 0%, rgba(148, 163, 184, 0) 65%);
   animation: auroraDriftC 22s ease-in-out infinite alternate;
 }
 
@@ -114,8 +114,8 @@ body {
   animation: barGradientShift var(--gradient-speed) ease-in-out infinite alternate;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgba(167, 139, 250, 0.18);
-  box-shadow: 0 4px 24px rgba(10, 0, 30, 0.45);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
 }
 
 /* Shimmering accent line under the navbar */
@@ -140,46 +140,46 @@ body {
   animation: barGradientShift var(--gradient-speed) ease-in-out infinite alternate;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border-left: 1px solid rgba(167, 139, 250, 0.22);
-  box-shadow: -6px 0 28px rgba(10, 0, 30, 0.5);
+  border-left: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: -6px 0 28px rgba(0, 0, 0, 0.5);
 }
 
-/* Form controls inside the bars: translucent violet instead of flat grey */
+/* Form controls inside the bars: translucent slate instead of flat grey */
 .glassmorphism-sidebar .bg-gray-800,
 #navbar .bg-gray-800 {
-  background-color: rgba(20, 6, 44, 0.65);
-  border: 1px solid rgba(167, 139, 250, 0.22);
+  background-color: rgba(18, 21, 28, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.22);
   transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
 }
 
 .glassmorphism-sidebar .bg-gray-800:hover,
 #navbar .bg-gray-800:hover {
-  border-color: rgba(167, 139, 250, 0.45);
+  border-color: rgba(148, 163, 184, 0.45);
 }
 
 .glassmorphism-sidebar .bg-gray-800:focus,
 #navbar .bg-gray-800:focus {
-  background-color: rgba(30, 10, 62, 0.85);
+  background-color: rgba(26, 31, 41, 0.85);
   border-color: transparent;
 }
 
 .glassmorphism-sidebar input::placeholder,
 .glassmorphism-sidebar textarea::placeholder,
 #navbar input::placeholder {
-  color: rgba(216, 200, 245, 0.45);
+  color: rgba(212, 216, 224, 0.45);
 }
 
 .glassmorphism-sidebar select option {
-  background: var(--violet-950);
+  background: var(--accent-950);
 }
 
 .glassmorphism-sidebar hr,
 .glassmorphism-sidebar .border-gray-700 {
-  border-color: rgba(167, 139, 250, 0.2);
+  border-color: rgba(148, 163, 184, 0.2);
 }
 
 .glassmorphism-sidebar input[type="checkbox"] {
-  accent-color: var(--violet-600);
+  accent-color: var(--accent-600);
 }
 
 /* Toggle rows in the sidebar get a soft hover pill */
@@ -191,7 +191,7 @@ body {
 }
 
 .glassmorphism-sidebar button.group:hover {
-  background-color: rgba(167, 139, 250, 0.1);
+  background-color: rgba(148, 163, 184, 0.1);
 }
 
 /* Navbar icon buttons lift slightly on hover */
@@ -203,22 +203,22 @@ body {
 #navbar button:hover svg,
 #navbar a:hover svg {
   transform: translateY(-1px) scale(1.08);
-  filter: drop-shadow(0 0 6px rgba(232, 121, 249, 0.55));
+  filter: drop-shadow(0 0 6px rgba(96, 165, 250, 0.55));
 }
 
-/* Primary Save buttons: animated violet→fuchsia gradient */
+/* Primary Save buttons: animated blue gradient */
 #saveBtnTop,
 #saveBtnSide {
-  background: linear-gradient(110deg, var(--violet-600), var(--fuchsia-600), var(--indigo-600), var(--violet-600));
+  background: linear-gradient(110deg, var(--accent-600), var(--accent2-600), var(--accent3-600), var(--accent-600));
   background-size: 300% 100%;
   animation: barGradientShift 8s linear infinite alternate;
-  box-shadow: 0 2px 14px rgba(192, 38, 211, 0.35);
+  box-shadow: 0 2px 14px rgba(37, 99, 235, 0.35);
   transition: box-shadow 0.2s ease, transform 0.15s ease;
 }
 
 #saveBtnTop:hover,
 #saveBtnSide:hover {
-  box-shadow: 0 4px 22px rgba(232, 121, 249, 0.55);
+  box-shadow: 0 4px 22px rgba(96, 165, 250, 0.55);
   transform: translateY(-1px);
 }
 
@@ -235,7 +235,7 @@ body {
 
 /* Password modal */
 .glassmorphism-modal {
-  background: rgba(12, 4, 24, 0.92);
+  background: rgba(14, 16, 21, 0.92);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -269,34 +269,34 @@ main:not(.not-found-main) > div {
 }
 
 .CodeMirror-focused {
-  box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.28), inset 0 0 40px rgba(124, 58, 237, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.28), inset 0 0 40px rgba(59, 130, 246, 0.12);
 }
 
 .CodeMirror-gutters {
   background: var(--gutter-tint) !important;
-  border-right: 1px solid rgba(167, 139, 250, 0.18) !important;
+  border-right: 1px solid rgba(148, 163, 184, 0.18) !important;
 }
 
 .CodeMirror-linenumber {
-  color: #8b74c4 !important;
+  color: #6b7689 !important;
 }
 
 .CodeMirror-cursor {
-  border-left: 2px solid var(--fuchsia-400) !important;
-  box-shadow: 0 0 6px rgba(232, 121, 249, 0.8);
+  border-left: 2px solid var(--accent2-400) !important;
+  box-shadow: 0 0 6px rgba(96, 165, 250, 0.8);
 }
 
 .CodeMirror-selected {
-  background: rgba(167, 139, 250, 0.18) !important;
+  background: rgba(148, 163, 184, 0.18) !important;
 }
 
 .CodeMirror-focused .CodeMirror-selected {
-  background: rgba(192, 38, 211, 0.3) !important;
+  background: rgba(37, 99, 235, 0.3) !important;
 }
 
 .CodeMirror-matchingbracket {
   color: #fff !important;
-  background: rgba(232, 121, 249, 0.3);
+  background: rgba(96, 165, 250, 0.3);
   border-radius: 2px;
 }
 
@@ -316,7 +316,7 @@ main:not(.not-found-main) > div {
 .CodeMirror-vscrollbar::-webkit-scrollbar-thumb,
 .CodeMirror-hscrollbar::-webkit-scrollbar-thumb,
 #pasteContent::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, rgba(124, 58, 237, 0.6), rgba(192, 38, 211, 0.6));
+  background: linear-gradient(180deg, rgba(59, 130, 246, 0.6), rgba(37, 99, 235, 0.6));
   border-radius: 4px;
 }
 
@@ -327,19 +327,19 @@ main:not(.not-found-main) > div {
 }
 
 .CodeMirror-hints.monokai {
-  background: #0a0014;
-  border: 1px solid #665588;
+  background: #0e1015;
+  border: 1px solid #475063;
   font-family: "Courier New", monospace;
   max-width: min(28rem, 95vw);
 }
 
 .CodeMirror-hints.monokai .CodeMirror-hint {
-  color: #c8b8e8;
+  color: #d4d8e0;
 }
 
 .CodeMirror-hints.monokai .CodeMirror-hint-active {
-  background: #6d28d9;
-  color: #f3e8ff;
+  background: #2563eb;
+  color: #eff6ff;
 }
 
 /* Editor page is locked to the viewport so the board fills the screen and
@@ -402,7 +402,7 @@ body.editor-page footer {
 }
 
 footer {
-  border-top: 1px solid rgba(167, 139, 250, 0.18);
+  border-top: 1px solid rgba(148, 163, 184, 0.18);
   border-bottom: none;
 }
 
@@ -420,8 +420,8 @@ footer {
 
 #lineNumbers {
   background: var(--gutter-tint);
-  color: #8b74c4;
-  border-right-color: rgba(167, 139, 250, 0.18);
+  color: #6b7689;
+  border-right-color: rgba(148, 163, 184, 0.18);
 }
 
 #pasteContent code.hljs {
@@ -431,7 +431,7 @@ footer {
 
 .hljs {
   background: transparent !important;
-  color: #e9e0fb;
+  color: #e2e8f0;
 }
 
 .hljs-keyword,
@@ -509,7 +509,7 @@ html {
   margin: 0 1px;
   font-size: 0.7rem;
   font-family: "Courier New", monospace;
-  color: #e0d0ff;
+  color: #e2e8f0;
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 4px;
@@ -544,12 +544,12 @@ html {
 }
 .prefix-search-item {
   background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(168, 85, 247, 0.2);
+  border: 1px solid rgba(59, 130, 246, 0.2);
   transition: background 0.15s, border-color 0.15s;
 }
 .prefix-search-item:hover {
-  background: rgba(168, 85, 247, 0.12);
-  border-color: rgba(168, 85, 247, 0.5);
+  background: rgba(59, 130, 246, 0.12);
+  border-color: rgba(59, 130, 246, 0.5);
 }
 
 /* Paste not found animation */

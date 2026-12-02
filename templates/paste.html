@@ -20,7 +20,7 @@
         <div class="p-4 space-y-4 flex-shrink-0">
             <div class="flex items-center justify-between">
                 <h3 class="text-sm font-bold text-white">Paste Info</h3>
-                <button id="infoPanelClose" class="text-purple-400 hover:text-white p-1 focus:outline-none" title="Close">
+                <button id="infoPanelClose" class="text-gray-400 hover:text-white p-1 focus:outline-none" title="Close">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                     </svg>
@@ -28,37 +28,37 @@
             </div>
             <div class="space-y-3 text-sm">
                 <div>
-                    <p class="text-xs text-purple-500 mb-0.5">Title</p>
+                    <p class="text-xs text-gray-500 mb-0.5">Title</p>
                     <p class="text-white break-words" id="infoTitle">{{ heading or 'My Paste' }}</p>
                 </div>
                 {% if description %}
                 <div>
-                    <p class="text-xs text-purple-500 mb-0.5">Description</p>
-                    <p class="text-purple-200 break-words whitespace-pre-wrap" id="infoDescription">{{ description }}</p>
+                    <p class="text-xs text-gray-500 mb-0.5">Description</p>
+                    <p class="text-gray-200 break-words whitespace-pre-wrap" id="infoDescription">{{ description }}</p>
                 </div>
                 {% endif %}
                 <div>
-                    <p class="text-xs text-purple-500 mb-0.5">Paste ID</p>
-                    <code class="text-purple-200 text-xs font-mono bg-gray-800 px-1.5 py-0.5 rounded select-all">{{ paste_key }}</code>
+                    <p class="text-xs text-gray-500 mb-0.5">Paste ID</p>
+                    <code class="text-gray-200 text-xs font-mono bg-gray-800 px-1.5 py-0.5 rounded select-all">{{ paste_key }}</code>
                 </div>
                 <div>
-                    <p class="text-xs text-purple-500 mb-0.5">Language</p>
-                    <p class="text-purple-200 font-mono text-xs">{{ language }}</p>
+                    <p class="text-xs text-gray-500 mb-0.5">Language</p>
+                    <p class="text-gray-200 font-mono text-xs">{{ language }}</p>
                 </div>
                 <div>
-                    <p class="text-xs text-purple-500 mb-0.5">Views</p>
-                    <p class="text-purple-200"><span id="infoViewCount">{{ open_count }}</span>{% if max_views %} / {{ max_views }}{% endif %}</p>
+                    <p class="text-xs text-gray-500 mb-0.5">Views</p>
+                    <p class="text-gray-200"><span id="infoViewCount">{{ open_count }}</span>{% if max_views %} / {{ max_views }}{% endif %}</p>
                 </div>
                 {% if created_at %}
                 <div>
-                    <p class="text-xs text-purple-500 mb-0.5">Created</p>
-                    <p class="text-purple-200 text-xs" id="infoCreated" data-epoch="{{ created_at }}"></p>
+                    <p class="text-xs text-gray-500 mb-0.5">Created</p>
+                    <p class="text-gray-200 text-xs" id="infoCreated" data-epoch="{{ created_at }}"></p>
                 </div>
                 {% endif %}
                 {% if expires_text %}
                 <div>
-                    <p class="text-xs text-purple-500 mb-0.5">Expiry</p>
-                    <p class="text-purple-200 text-xs">{{ expires_text }}</p>
+                    <p class="text-xs text-gray-500 mb-0.5">Expiry</p>
+                    <p class="text-gray-200 text-xs">{{ expires_text }}</p>
                 </div>
                 {% endif %}
                 <div class="flex flex-wrap gap-1.5 pt-1">
@@ -69,7 +69,7 @@
                     <span class="px-1.5 py-0.5 text-xs font-bold bg-yellow-600 text-black rounded">VIEW ONCE</span>
                     {% endif %}
                     {% if max_views %}
-                    <span class="px-1.5 py-0.5 text-xs font-semibold bg-purple-900 text-purple-300 rounded">Max {{ max_views }} views</span>
+                    <span class="px-1.5 py-0.5 text-xs font-semibold bg-blue-900 text-blue-300 rounded">Max {{ max_views }} views</span>
                     {% endif %}
                     {% if encrypted_with == 'server' %}
                     <span class="px-1.5 py-0.5 text-xs font-semibold bg-green-900 text-green-300 rounded">Encrypted</span>
@@ -91,14 +91,14 @@
                     <span class="sm:hidden ml-2">MST</span>
                 </a>
                 {% if not paste_not_found %}
-                <span id="langBadge" class="px-1.5 py-0.5 text-xs font-mono bg-gray-700 text-purple-300 rounded whitespace-nowrap">{{ language }}</span>
-                <code class="px-1.5 py-0.5 text-xs font-mono bg-gray-800 text-purple-200 rounded whitespace-nowrap select-all truncate" style="max-width:10rem" title="{{ paste_key }}">{{ paste_key }}</code>
+                <span id="langBadge" class="px-1.5 py-0.5 text-xs font-mono bg-gray-700 text-gray-300 rounded whitespace-nowrap">{{ language }}</span>
+                <code class="px-1.5 py-0.5 text-xs font-mono bg-gray-800 text-gray-200 rounded whitespace-nowrap select-all truncate" style="max-width:10rem" title="{{ paste_key }}">{{ paste_key }}</code>
                 {% endif %}
             </div>
 
             {% if not paste_not_found %}
             <div class="paste-nav-title absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 pointer-events-none px-2 hidden sm:block" style="max-width:min(36vw,280px);">
-                <span class="block text-center text-purple-100 font-semibold text-sm sm:text-base truncate" title="{{ heading }}">{{ heading }}</span>
+                <span class="block text-center text-gray-200 font-semibold text-sm sm:text-base truncate" title="{{ heading }}">{{ heading }}</span>
             </div>
             {% endif %}
 
@@ -109,44 +109,44 @@
                     <button id="navPasteGo" class="bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-1.5 px-2 rounded text-xs sm:text-sm whitespace-nowrap">Go</button>
                 </div>
                 {% if not paste_not_found %}
-                <button id="copyContentBtn" title="Copy Content (Ctrl+Shift+C)" class="text-purple-300 hover:text-white focus:outline-none flex justify-center{% if password_required %} hidden{% endif %}">
+                <button id="copyContentBtn" title="Copy Content (Ctrl+Shift+C)" class="text-gray-300 hover:text-white focus:outline-none flex justify-center{% if password_required %} hidden{% endif %}">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
                         <rect x="9" y="3" width="6" height="4" rx="1" />
                     </svg>
                 </button>
-                <button id="copyShareUrl" title="Copy share URL" class="text-purple-300 hover:text-white focus:outline-none flex justify-center{% if password_required %} hidden{% endif %}">
+                <button id="copyShareUrl" title="Copy share URL" class="text-gray-300 hover:text-white focus:outline-none flex justify-center{% if password_required %} hidden{% endif %}">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
                     </svg>
                 </button>
-                <span id="copyToast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 bg-purple-600 text-white text-xs px-4 py-2 rounded-lg z-50 whitespace-nowrap" style="box-shadow:0 4px 12px rgba(0,0,0,0.4);">Copied!</span>
+                <span id="copyToast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 bg-blue-600 text-white text-xs px-4 py-2 rounded-lg z-50 whitespace-nowrap" style="box-shadow:0 4px 12px rgba(0,0,0,0.4);">Copied!</span>
                 {% endif %}
-                <span class="flex items-center text-purple-300 text-xs sm:text-sm gap-1">
+                <span class="flex items-center text-gray-300 text-xs sm:text-sm gap-1">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 sm:h-5 sm:w-5" fill="currentColor" viewBox="0 0 16 16">
                         <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z"/>
                         <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0"/>
                     </svg>
                     <span id="viewCount">{{ open_count }}</span>
                 </span>
-                <button id="prefixSearchBtn" type="button" title="Search pastes by prefix" aria-label="Search pastes by prefix" class="text-purple-300 hover:text-white focus:outline-none flex justify-center flex-shrink-0">
+                <button id="prefixSearchBtn" type="button" title="Search pastes by prefix" aria-label="Search pastes by prefix" class="text-gray-300 hover:text-white focus:outline-none flex justify-center flex-shrink-0">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
                 </button>
-                <a href="/" target="_blank" rel="noopener" title="New Paste in a new tab (Ctrl+N: same tab)" aria-label="New paste in a new tab" class="text-white hover:text-purple-300 flex justify-center">
+                <a href="/" target="_blank" rel="noopener" title="New Paste in a new tab (Ctrl+N: same tab)" aria-label="New paste in a new tab" class="text-white hover:text-white flex justify-center">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                     </svg>
                 </a>
                 {% if not paste_not_found %}
-                <button id="infoPanelBtn" title="Paste info (Ctrl+I)" class="text-purple-300 hover:text-white focus:outline-none flex-shrink-0">
+                <button id="infoPanelBtn" title="Paste info (Ctrl+I)" class="text-gray-300 hover:text-white focus:outline-none flex-shrink-0">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h10M4 18h14" />
                     </svg>
                 </button>
                 {% endif %}
-                <button id="aboutBtn" title="About MST Bin" class="text-purple-400 hover:text-white focus:outline-none flex-shrink-0">
+                <button id="aboutBtn" title="About MST Bin" class="text-gray-400 hover:text-white focus:outline-none flex-shrink-0">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
@@ -155,7 +155,7 @@
         </div>
         {% if not paste_not_found %}
         <div class="paste-nav-subtitle sm:hidden px-3 pb-2 -mt-1">
-            <span class="block text-center text-purple-100 font-semibold text-sm truncate" title="{{ heading }}">{{ heading }}</span>
+            <span class="block text-center text-gray-200 font-semibold text-sm truncate" title="{{ heading }}">{{ heading }}</span>
         </div>
         {% endif %}
     </nav>
@@ -167,8 +167,8 @@
                 <img src="{{ static_base_url }}/img/logo.jpeg" alt="MST Bin Logo" class="h-10 w-10 sm:h-12 sm:w-12 mx-auto rounded">
             </div>
             <h2 class="text-white text-lg sm:text-xl font-bold mb-3">MST Bin</h2>
-            <p class="text-purple-300 text-sm mb-4">A modern, secure pastebin for sharing code &amp; text snippets.</p>
-            <ul class="text-left text-xs sm:text-sm text-purple-200 space-y-2 mb-4">
+            <p class="text-gray-300 text-sm mb-4">A modern, secure pastebin for sharing code &amp; text snippets.</p>
+            <ul class="text-left text-xs sm:text-sm text-gray-200 space-y-2 mb-4">
                 <li class="flex items-start gap-2">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-green-400 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
                     <span><strong>AES-256 Encryption</strong> &mdash; All paste data is encrypted at rest. Password-protected pastes use your password as the encryption key for end-to-end security.</span>
@@ -182,7 +182,7 @@
                     <span><strong>Auto-delete</strong> &mdash; Set expiry from seconds to months. Lazy deletion on access.</span>
                 </li>
                 <li class="flex items-start gap-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-purple-400 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-400 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
                     <span><strong>View-once &amp; max views</strong> &mdash; Paste deletes after first view or after N views.</span>
                 </li>
                 <li class="flex items-start gap-2">
@@ -191,8 +191,8 @@
                 </li>
             </ul>
             <div class="text-left mb-4">
-                <p class="text-purple-400 text-xs font-semibold uppercase tracking-wide mb-2">Keyboard shortcuts</p>
-                <ul class="text-xs sm:text-sm text-purple-200 space-y-1.5 font-mono">
+                <p class="text-gray-400 text-xs font-semibold uppercase tracking-wide mb-2">Keyboard shortcuts</p>
+                <ul class="text-xs sm:text-sm text-gray-200 space-y-1.5 font-mono">
                     <li><kbd class="kbd-hint">Ctrl</kbd>+<kbd class="kbd-hint">S</kbd> Save paste</li>
                     <li><kbd class="kbd-hint">Ctrl</kbd>+<kbd class="kbd-hint">N</kbd> New empty paste</li>
                     <li><kbd class="kbd-hint">Ctrl</kbd>+<kbd class="kbd-hint">/</kbd> Open this info card</li>
@@ -202,7 +202,7 @@
                     <li><kbd class="kbd-hint">Ctrl</kbd>+<kbd class="kbd-hint">I</kbd> Toggle paste info</li>
                 </ul>
             </div>
-            <button id="aboutClose" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-6 rounded-lg text-sm transition-colors">Close</button>
+            <button id="aboutClose" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg text-sm transition-colors">Close</button>
         </div>
     </div>
 
@@ -215,9 +215,9 @@
                 <line x1="9" y1="15" x2="15" y2="15"/>
             </svg>
             <h1 class="text-2xl sm:text-3xl font-bold text-white mb-2">Not Found</h1>
-            <p class="text-purple-300 text-sm mb-1">This paste has been deleted, expired, or never existed.</p>
-            <p class="text-purple-500 text-xs mb-6">Key <code class="text-purple-300">{{ paste_key }}</code></p>
-            <a href="/" class="inline-block bg-purple-600 hover:bg-purple-700 text-white font-bold py-2.5 px-6 rounded-lg text-sm transition-colors">
+            <p class="text-gray-300 text-sm mb-1">This paste has been deleted, expired, or never existed.</p>
+            <p class="text-gray-500 text-xs mb-6">Key <code class="text-gray-300">{{ paste_key }}</code></p>
+            <a href="/" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-6 rounded-lg text-sm transition-colors">
                 Create New Paste
             </a>
         </div>
@@ -232,14 +232,14 @@
                 </svg>
             </div>
             <h2 class="text-white text-lg font-bold mb-1">This paste is locked</h2>
-            <p class="text-purple-400 text-sm mb-4">Enter the password to view</p>
+            <p class="text-gray-400 text-sm mb-4">Enter the password to view</p>
             {% if expires_text %}
-            <p class="text-purple-500 text-xs mb-2">{{ expires_text }}</p>
+            <p class="text-gray-500 text-xs mb-2">{{ expires_text }}</p>
             {% endif %}
             <div class="relative mb-3">
                 <input id="modalPassword" type="password" placeholder="password"
                     class="w-full bg-gray-800 text-white rounded px-3 py-2 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-red-400">
-                <button id="modalTogglePassVis" type="button" class="absolute right-2 top-1/2 -translate-y-1/2 text-purple-400 hover:text-white p-1 focus:outline-none">
+                <button id="modalTogglePassVis" type="button" class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white p-1 focus:outline-none">
                     <svg id="modalEyeOff" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
                     </svg>
@@ -255,7 +255,7 @@
     </div>
     <main id="mainContent" class="flex-grow w-full h-full px-0 sm:px-6 overflow-auto" style="filter:blur(8px);pointer-events:none;">
         <div class="flex flex-row w-full h-full overflow-auto">
-            <div id="lineNumbers" class="text-purple-600 select-none text-xs sm:text-base font-mono overflow-hidden flex-shrink-0 flex flex-col pt-2"></div>
+            <div id="lineNumbers" class="text-gray-500 select-none text-xs sm:text-base font-mono overflow-hidden flex-shrink-0 flex flex-col pt-2"></div>
             <pre id="pasteContent" class="flex-grow font-mono text-xs sm:text-base whitespace-pre-wrap break-words overflow-auto pt-2"><code id="codeBlock" class="hljs"></code></pre>
         </div>
     </main>
@@ -270,7 +270,7 @@
     {% endif %}
     <main id="mainContent" class="flex-grow w-full h-full px-0 sm:px-6 overflow-auto">
         <div class="flex flex-row w-full h-full overflow-auto">
-            <div id="lineNumbers" class="text-purple-600 select-none text-xs sm:text-base font-mono overflow-hidden flex-shrink-0 flex flex-col pt-2"></div>
+            <div id="lineNumbers" class="text-gray-500 select-none text-xs sm:text-base font-mono overflow-hidden flex-shrink-0 flex flex-col pt-2"></div>
             <pre id="pasteContent" class="flex-grow font-mono text-xs sm:text-base whitespace-pre-wrap break-words overflow-auto pt-2"><code id="codeBlock" class="language-{{ language }} hljs"></code></pre>
         </div>
     </main>

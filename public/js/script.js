@@ -286,7 +286,7 @@ document.addEventListener("DOMContentLoaded", () => {
       lockIconLockedSide.classList.remove("hidden")
       lockStatusSide.textContent = "on"
       lockStatusSide.classList.add("text-red-400")
-      lockStatusSide.classList.remove("text-purple-500")
+      lockStatusSide.classList.remove("text-gray-500")
       pastePassword.focus()
     } else {
       passwordSection.classList.add("hidden")
@@ -294,7 +294,7 @@ document.addEventListener("DOMContentLoaded", () => {
       lockIconLockedSide.classList.add("hidden")
       lockStatusSide.textContent = "off"
       lockStatusSide.classList.remove("text-red-400")
-      lockStatusSide.classList.add("text-purple-500")
+      lockStatusSide.classList.add("text-gray-500")
       pastePassword.value = ""
     }
   })
@@ -319,12 +319,12 @@ document.addEventListener("DOMContentLoaded", () => {
       expirySection.classList.remove("hidden")
       expiryStatusSide.textContent = "on"
       expiryStatusSide.classList.add("text-blue-400")
-      expiryStatusSide.classList.remove("text-purple-500")
+      expiryStatusSide.classList.remove("text-gray-500")
     } else {
       expirySection.classList.add("hidden")
       expiryStatusSide.textContent = "off"
       expiryStatusSide.classList.remove("text-blue-400")
-      expiryStatusSide.classList.add("text-purple-500")
+      expiryStatusSide.classList.add("text-gray-500")
     }
   })
 
@@ -334,11 +334,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (isViewOnce) {
       viewOnceStatusSide.textContent = "on"
       viewOnceStatusSide.classList.add("text-yellow-400")
-      viewOnceStatusSide.classList.remove("text-purple-500")
+      viewOnceStatusSide.classList.remove("text-gray-500")
     } else {
       viewOnceStatusSide.textContent = "off"
       viewOnceStatusSide.classList.remove("text-yellow-400")
-      viewOnceStatusSide.classList.add("text-purple-500")
+      viewOnceStatusSide.classList.add("text-gray-500")
     }
   })
 
@@ -352,14 +352,14 @@ document.addEventListener("DOMContentLoaded", () => {
     if (isMaxViewsOn) {
       maxViewsSection.classList.remove("hidden")
       maxViewsStatusSide.textContent = "on"
-      maxViewsStatusSide.classList.add("text-purple-300")
-      maxViewsStatusSide.classList.remove("text-purple-500")
+      maxViewsStatusSide.classList.add("text-blue-300")
+      maxViewsStatusSide.classList.remove("text-gray-500")
       maxViewsValue.focus()
     } else {
       maxViewsSection.classList.add("hidden")
       maxViewsStatusSide.textContent = "off"
-      maxViewsStatusSide.classList.remove("text-purple-300")
-      maxViewsStatusSide.classList.add("text-purple-500")
+      maxViewsStatusSide.classList.remove("text-blue-300")
+      maxViewsStatusSide.classList.add("text-gray-500")
     }
   })
 

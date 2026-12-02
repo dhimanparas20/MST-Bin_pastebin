@@ -25,7 +25,7 @@ MST Bin is a pastebin web app: users paste text/code, get a shareable link. Flas
 └── public/
     ├── css/
     │   ├── styles.css      # Main app styles: glassmorphism, CodeMirror overrides, responsive
-    │   └── admin.css       # Admin panel styles: dark purple theme, tables, modals
+    │   └── admin.css       # Admin panel styles: dark neutral-black + blue accent theme, tables, modals
     ├── js/
     │   ├── script.js       # Editor logic: CodeMirror init, language detection, save, sidebar
     │   ├── prefix-search.js # Prefix search modal (shared by index.html and paste.html)
@@ -266,16 +266,16 @@ MST Bin is a pastebin web app: users paste text/code, get a shareable link. Flas
 - **`showToast(title, message, type)`**: Bootstrap toast notifications
 
 ### `public/css/styles.css`
-- **Theme tokens on `:root`**: palette (`--violet-*`, `--fuchsia-*`, `--indigo-600`), `--bar-gradient` (shared by navbar, sidebar, footer), `--accent-line`, `--board-tint`, `--gutter-tint`, `--gradient-speed`. Change colours here, not in individual rules
+- **Theme tokens on `:root`**: palette (`--accent-*`, `--accent2-*`, `--accent3-*` (blue)), `--bar-gradient` (shared by navbar, sidebar, footer), `--accent-line`, `--board-tint`, `--gutter-tint`, `--gradient-speed`. Change colours here, not in individual rules
 - **Aurora**: `<div class="aurora">` with three `<span>` blobs is the first child of `<body>` in `index.html` and `paste.html`; fixed, `z-index: -1`, radial gradients animated with `transform` only (`auroraDriftA/B/C`). Third blob hidden ≤640px
-- **Bars**: `.glassmorphism` (navbar, footer, view-once banner) and `.glassmorphism-sidebar` use `--bar-gradient` with `barGradientShift`; `#navbar::after` is the sliding accent line. Sidebar/navbar `.bg-gray-800` inputs are restyled translucent violet; Save buttons (`#saveBtnTop`, `#saveBtnSide`) get an animated violet→fuchsia gradient
-- **Code board**: CodeMirror and `#pasteContent` use `--board-tint` (translucent, so the aurora shows through); `.hljs` background is transparent; gutters/line numbers use `--gutter-tint`; fuchsia glowing cursor; violet selection; focus inner glow; `boardFadeIn` (opacity only, so CodeMirror measurements are unaffected)
+- **Bars**: `.glassmorphism` (navbar, footer, view-once banner) and `.glassmorphism-sidebar` use `--bar-gradient` with `barGradientShift`; `#navbar::after` is the sliding accent line. Sidebar/navbar `.bg-gray-800` inputs are restyled translucent slate; Save buttons (`#saveBtnTop`, `#saveBtnSide`) get an animated blue gradient
+- **Code board**: CodeMirror and `#pasteContent` use `--board-tint` (translucent, so the aurora shows through); `.hljs` background is transparent; gutters/line numbers use `--gutter-tint`; blue glowing cursor; blue selection; focus inner glow; `boardFadeIn` (opacity only, so CodeMirror measurements are unaffected)
 - **Editor layout**: `body.editor-page` is locked to `100dvh` with `overflow: hidden`; `#editorContainer` is `flex: 1 1 auto; min-height: 0` so the board fills the screen and CodeMirror scrolls internally. `#mainContent` and `footer` use `width: auto` (overriding Tailwind `w-full`) so the sidebar's `margin-right` (set by `script.js` on both) shrinks them instead of pushing them under the sidebar
 - **Responsive**: viewer navbar wraps to two rows below 900px; editor navbar hides the "MST" label and tightens spacing ≤400px so the menu button stays visible at 320px
 - **`prefers-reduced-motion`**: disables aurora, gradient shifts, accent line, board fade-in and hover lifts
-- Completion menu overrides target `.CodeMirror-hints.monokai`, with a dark violet background and purple active row. The editor flex child uses `min-width: 0` so wrapped long lines fit the available width.
+- Completion menu overrides target `.CodeMirror-hints.monokai`, with a dark slate background and blue active row. The editor flex child uses `min-width: 0` so wrapped long lines fit the available width.
 - highlight.js overrides: transparent background over `--board-tint`, monokai color palette
-- Modal glassmorphism: `backdrop-filter: blur(16px)`, purple-tinted semi-transparent bg, box shadow
+- Modal glassmorphism: `backdrop-filter: blur(16px)`, slate-tinted semi-transparent bg, box shadow
 - Paste not found `fadeInUp` animation
 - Sidebar scrollbar custom styling
 - `.kbd-hint` styles for keyboard shortcut chips in About modal
@@ -284,7 +284,7 @@ MST Bin is a pastebin web app: users paste text/code, get a shareable link. Flas
 - Browser checks of animated pages: the in-app preview pane may not advance CSS transitions/animations, so freeze them (`*{transition:none!important;animation-duration:0s!important}`) before measuring or screenshotting layout
 
 ### `public/css/admin.css`
-- Dark purple theme matching main app: `#0a0515` base
+- dark neutral-black + blue accent theme matching main app: `#0a0b0e` base
 - Stat cards with gradient icon badges (purple, blue, green, orange, cyan, pink, teal, red)
 - Admin table: dark rows, purple header, hover states
 - Badges: encrypted (green), password (orange), none (gray), view-once (red), expired (gray), active (green)

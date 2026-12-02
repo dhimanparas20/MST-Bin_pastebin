@@ -496,8 +496,8 @@ function setupCharts() {
     const languageCtx = document.getElementById('languageChart').getContext('2d');
     const encryptionCtx = document.getElementById('encryptionChart').getContext('2d');
 
-    Chart.defaults.color = '#a78bfa';
-    Chart.defaults.borderColor = 'rgba(139, 92, 246, 0.2)';
+    Chart.defaults.color = '#93c5fd';
+    Chart.defaults.borderColor = 'rgba(59, 130, 246, 0.2)';
 
     languageChart = new Chart(languageCtx, {
         type: 'bar',
@@ -506,8 +506,8 @@ function setupCharts() {
             datasets: [{
                 label: 'Pastes',
                 data: [],
-                backgroundColor: 'rgba(139, 92, 246, 0.6)',
-                borderColor: 'rgba(139, 92, 246, 1)',
+                backgroundColor: 'rgba(59, 130, 246, 0.6)',
+                borderColor: 'rgba(59, 130, 246, 1)',
                 borderWidth: 1,
                 borderRadius: 6
             }]
@@ -521,7 +521,7 @@ function setupCharts() {
             scales: {
                 y: {
                     beginAtZero: true,
-                    grid: { color: 'rgba(139, 92, 246, 0.1)' }
+                    grid: { color: 'rgba(59, 130, 246, 0.1)' }
                 },
                 x: {
                     grid: { display: false }

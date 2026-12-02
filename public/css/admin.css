@@ -1,10 +1,10 @@
 /* Admin Panel Styles - MST Bin */
 :root {
-    --admin-bg: #0a0515;
-    --admin-card-bg: rgba(15, 8, 30, 0.95);
-    --admin-border: rgba(139, 92, 246, 0.2);
-    --admin-purple: #8b5cf6;
-    --admin-purple-light: #a78bfa;
+    --admin-bg: #0a0b0e;
+    --admin-card-bg: rgba(15, 17, 22, 0.95);
+    --admin-border: rgba(59, 130, 246, 0.2);
+    --admin-purple: #3b82f6;
+    --admin-purple-light: #93c5fd;
     --admin-blue: #3b82f6;
     --admin-green: #22c55e;
     --admin-orange: #f97316;
@@ -12,7 +12,7 @@
     --admin-pink: #ec4899;
     --admin-cyan: #06b6d4;
     --admin-teal: #14b8a6;
-    --admin-text: #e2d9f3;
+    --admin-text: #e2e8f0;
     --admin-text-muted: #9ca3af;
 }
 
@@ -20,9 +20,9 @@
 .admin-login-body {
     background: var(--admin-bg);
     background-image:
-        radial-gradient(ellipse at 20% 50%, rgba(139, 92, 246, 0.15) 0%, transparent 50%),
+        radial-gradient(ellipse at 20% 50%, rgba(59, 130, 246, 0.15) 0%, transparent 50%),
         radial-gradient(ellipse at 80% 20%, rgba(59, 130, 246, 0.1) 0%, transparent 50%),
-        radial-gradient(ellipse at 50% 80%, rgba(139, 92, 246, 0.08) 0%, transparent 50%);
+        radial-gradient(ellipse at 50% 80%, rgba(59, 130, 246, 0.08) 0%, transparent 50%);
     min-height: 100vh;
 }
 
@@ -30,7 +30,7 @@
 .admin-body {
     background: var(--admin-bg);
     background-image:
-        radial-gradient(ellipse at 20% 50%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
+        radial-gradient(ellipse at 20% 50%, rgba(59, 130, 246, 0.1) 0%, transparent 50%),
         radial-gradient(ellipse at 80% 20%, rgba(59, 130, 246, 0.08) 0%, transparent 50%);
     min-height: 100vh;
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -44,7 +44,7 @@
 
 /* Navbar */
 .admin-navbar {
-    background: rgba(10, 5, 21, 0.98) !important;
+    background: rgba(10, 11, 14, 0.98) !important;
     backdrop-filter: blur(16px);
     border-bottom: 1px solid var(--admin-border);
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
@@ -59,18 +59,18 @@
 }
 
 .admin-card:hover {
-    border-color: rgba(139, 92, 246, 0.4);
-    box-shadow: 0 8px 25px rgba(139, 92, 246, 0.15);
+    border-color: rgba(59, 130, 246, 0.4);
+    box-shadow: 0 8px 25px rgba(59, 130, 246, 0.15);
 }
 
 .admin-card-header {
-    background: rgba(139, 92, 246, 0.1);
+    background: rgba(59, 130, 246, 0.1);
     border-bottom: 1px solid var(--admin-border);
     color: var(--admin-purple-light);
 }
 
 .admin-card-footer {
-    background: rgba(10, 5, 21, 0.5);
+    background: rgba(10, 11, 14, 0.5);
     border-top: 1px solid var(--admin-border);
 }
 
@@ -90,7 +90,7 @@
     color: white;
 }
 
-.bg-purple { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+.bg-purple { background: linear-gradient(135deg, #3b82f6, #2563eb); }
 .bg-blue { background: linear-gradient(135deg, #3b82f6, #2563eb); }
 .bg-green { background: linear-gradient(135deg, #22c55e, #16a34a); }
 .bg-orange { background: linear-gradient(135deg, #f97316, #ea580c); }
@@ -101,7 +101,7 @@
 
 /* Form Inputs */
 .admin-input {
-    background: rgba(15, 8, 30, 0.8) !important;
+    background: rgba(15, 17, 22, 0.8) !important;
     border: 1px solid var(--admin-border) !important;
     color: var(--admin-text) !important;
     border-radius: 8px !important;
@@ -110,7 +110,7 @@
 
 .admin-input:focus {
     border-color: var(--admin-purple) !important;
-    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2) !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2) !important;
 }
 
 .admin-input::placeholder {
@@ -118,34 +118,34 @@
 }
 
 .admin-input-addon {
-    background: rgba(139, 92, 246, 0.2) !important;
+    background: rgba(59, 130, 246, 0.2) !important;
     border: 1px solid var(--admin-border) !important;
     color: var(--admin-purple-light) !important;
 }
 
 .admin-input-btn {
-    background: rgba(139, 92, 246, 0.2) !important;
+    background: rgba(59, 130, 246, 0.2) !important;
     border: 1px solid var(--admin-border) !important;
     color: var(--admin-purple-light) !important;
 }
 
 .admin-input-btn:hover {
-    background: rgba(139, 92, 246, 0.3) !important;
+    background: rgba(59, 130, 246, 0.3) !important;
     color: white !important;
 }
 
 /* Buttons */
 .btn-purple {
-    background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
     border: none;
     color: white;
     transition: all 0.3s ease;
 }
 
 .btn-purple:hover {
-    background: linear-gradient(135deg, #7c3aed, #5b21b6);
+    background: linear-gradient(135deg, #1d4ed8, #1e40af);
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.4);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
     color: white;
 }
 
@@ -156,7 +156,7 @@
 }
 
 .btn-outline-purple:hover {
-    background: rgba(139, 92, 246, 0.2);
+    background: rgba(59, 130, 246, 0.2);
     border-color: var(--admin-purple-light);
     color: white;
 }
@@ -164,11 +164,11 @@
 /* Table */
 .admin-table {
     --bs-table-bg: transparent;
-    --bs-table-hover-bg: rgba(139, 92, 246, 0.1);
+    --bs-table-hover-bg: rgba(59, 130, 246, 0.1);
 }
 
 .admin-table thead th {
-    background: rgba(139, 92, 246, 0.15);
+    background: rgba(59, 130, 246, 0.15);
     border-bottom: 2px solid var(--admin-border);
     font-weight: 600;
     font-size: 0.8rem;
@@ -179,12 +179,12 @@
 }
 
 .admin-table tbody tr {
-    border-bottom: 1px solid rgba(139, 92, 246, 0.1);
+    border-bottom: 1px solid rgba(59, 130, 246, 0.1);
     transition: all 0.2s ease;
 }
 
 .admin-table tbody tr:hover {
-    background: rgba(139, 92, 246, 0.08) !important;
+    background: rgba(59, 130, 246, 0.08) !important;
 }
 
 .admin-table tbody tr.row-selected {
@@ -194,12 +194,12 @@
 .admin-checkbox {
     cursor: pointer;
     background-color: rgba(255, 255, 255, 0.08);
-    border-color: rgba(167, 139, 250, 0.5);
+    border-color: rgba(96, 165, 250, 0.5);
 }
 
 .admin-checkbox:checked {
-    background-color: #8b5cf6;
-    border-color: #8b5cf6;
+    background-color: #3b82f6;
+    border-color: #3b82f6;
 }
 
 .admin-table td {
@@ -307,25 +307,25 @@
 
 /* Modal */
 .admin-modal {
-    background: rgba(15, 8, 30, 0.98);
+    background: rgba(15, 17, 22, 0.98);
     border: 1px solid var(--admin-border);
     border-radius: 16px;
 }
 
 .admin-modal-header {
-    background: rgba(139, 92, 246, 0.15);
+    background: rgba(59, 130, 246, 0.15);
     border-bottom: 1px solid var(--admin-border);
     color: var(--admin-text);
 }
 
 .admin-modal-footer {
-    background: rgba(10, 5, 21, 0.5);
+    background: rgba(10, 11, 14, 0.5);
     border-top: 1px solid var(--admin-border);
 }
 
 /* Code Block */
 .admin-code-container {
-    background: rgba(5, 2, 10, 0.8);
+    background: rgba(4, 5, 7, 0.8);
     border: 1px solid var(--admin-border);
     border-radius: 8px;
     max-height: 400px;
@@ -346,19 +346,19 @@
 
 /* Toast */
 .admin-toast-header {
-    background: rgba(15, 8, 30, 0.98);
+    background: rgba(15, 17, 22, 0.98);
     border-bottom: 1px solid var(--admin-border);
     color: var(--admin-text);
 }
 
 .admin-toast-body {
-    background: rgba(15, 8, 30, 0.98);
+    background: rgba(15, 17, 22, 0.98);
     color: var(--admin-text);
 }
 
 /* Pagination */
 .pagination .page-item .page-link {
-    background: rgba(15, 8, 30, 0.8);
+    background: rgba(15, 17, 22, 0.8);
     border-color: var(--admin-border);
     color: var(--admin-purple-light);
 }
@@ -370,7 +370,7 @@
 }
 
 .pagination .page-item .page-link:hover {
-    background: rgba(139, 92, 246, 0.3);
+    background: rgba(59, 130, 246, 0.3);
     border-color: var(--admin-purple);
     color: white;
 }
@@ -382,16 +382,16 @@
 }
 
 ::-webkit-scrollbar-track {
-    background: rgba(10, 5, 21, 0.5);
+    background: rgba(10, 11, 14, 0.5);
 }
 
 ::-webkit-scrollbar-thumb {
-    background: rgba(139, 92, 246, 0.4);
+    background: rgba(59, 130, 246, 0.4);
     border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: rgba(139, 92, 246, 0.6);
+    background: rgba(59, 130, 246, 0.6);
 }
 
 /* Text Colors */

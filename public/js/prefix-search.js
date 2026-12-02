@@ -17,7 +17,7 @@ document.addEventListener("DOMContentLoaded", () => {
          role="dialog" aria-modal="true" aria-labelledby="prefixSearchTitle">
       <div class="flex items-center justify-between mb-3">
         <h2 id="prefixSearchTitle" class="text-white text-base sm:text-lg font-bold">Search by prefix</h2>
-        <button id="prefixSearchClose" type="button" class="text-purple-400 hover:text-white p-1 focus:outline-none" title="Close (Esc)" aria-label="Close">
+        <button id="prefixSearchClose" type="button" class="text-gray-400 hover:text-white p-1 focus:outline-none" title="Close (Esc)" aria-label="Close">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
           </svg>
@@ -29,7 +29,7 @@ document.addEventListener("DOMContentLoaded", () => {
           class="flex-1 min-w-0 bg-gray-800 text-white rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400">
         <button type="submit" class="bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-2 px-4 rounded text-sm whitespace-nowrap">Search</button>
       </form>
-      <p id="prefixSearchStatus" class="text-xs text-purple-400 mb-2 ml-1" aria-live="polite">Shows pastes whose ID starts with <code>prefix_</code>.</p>
+      <p id="prefixSearchStatus" class="text-xs text-gray-400 mb-2 ml-1" aria-live="polite">Shows pastes whose ID starts with <code>prefix_</code>.</p>
       <ul id="prefixSearchResults" class="prefix-search-results overflow-y-auto space-y-2 pr-1"></ul>
     </div>`
   document.body.appendChild(modal)
@@ -97,13 +97,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const top = document.createElement("div")
     top.className = "flex items-center gap-2 flex-wrap mb-1"
     const key = document.createElement("code")
-    key.className = "text-xs font-mono bg-gray-800 text-purple-200 px-1.5 py-0.5 rounded break-all"
+    key.className = "text-xs font-mono bg-gray-800 text-gray-200 px-1.5 py-0.5 rounded break-all"
     key.textContent = paste.key
     top.appendChild(key)
-    top.appendChild(badge(paste.language, "bg-gray-700 text-purple-300 font-mono"))
+    top.appendChild(badge(paste.language, "bg-gray-700 text-gray-300 font-mono"))
     if (paste.password_protected) top.appendChild(badge("Password locked", "bg-red-900 text-red-300"))
     if (paste.view_once) top.appendChild(badge("VIEW ONCE", "bg-yellow-600 text-black"))
-    if (paste.max_views) top.appendChild(badge(`Max ${paste.max_views} views`, "bg-purple-900 text-purple-300"))
+    if (paste.max_views) top.appendChild(badge(`Max ${paste.max_views} views`, "bg-blue-900 text-gray-300"))
     if (paste.encrypted_with === "server") top.appendChild(badge("Encrypted", "bg-green-900 text-green-300"))
 
     const title = document.createElement("p")
@@ -115,13 +115,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (paste.description) {
       const desc = document.createElement("p")
-      desc.className = "text-purple-200 text-xs mt-0.5 break-words whitespace-pre-wrap"
+      desc.className = "text-gray-200 text-xs mt-0.5 break-words whitespace-pre-wrap"
       desc.textContent = paste.description
       link.appendChild(desc)
     }
 
     const meta = document.createElement("p")
-    meta.className = "text-purple-400 text-xs mt-1"
+    meta.className = "text-gray-400 text-xs mt-1"
     const parts = []
     if (paste.created_at) parts.push(`Created ${formatDate(paste.created_at)}`)
     parts.push(`${paste.open_count} view${paste.open_count === 1 ? "" : "s"}${paste.max_views ? ` / ${paste.max_views}` : ""}`)
