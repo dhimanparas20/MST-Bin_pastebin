@@ -905,3 +905,36 @@ main:not(.not-found-main) > div {
     width: 3.25rem;
   }
 }
+
+/* Viewer: inline rendered markdown (toggle between raw and rendered) */
+.md-inline {
+  background: var(--board-tint);
+  overscroll-behavior: contain;
+}
+
+.md-inline-body {
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+@media (min-width: 640px) {
+  .md-inline-body {
+    padding: 1rem 2rem 2rem;
+  }
+}
+
+.md-toggle.is-active {
+  color: #60a5fa;
+}
+
+/* The generic "main > div { display: flex }" board rule would defeat .hidden and
+   would lay the rendered view out as a row, so restate both for the viewer. */
+main:not(.not-found-main) > div.hidden {
+  display: none;
+}
+
+main:not(.not-found-main) > div.md-inline:not(.hidden) {
+  display: block;
+  overflow: auto;
+}

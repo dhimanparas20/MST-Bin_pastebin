@@ -123,7 +123,7 @@
                 <button type="button" data-bin-action="download" title="Download paste as a file" aria-label="Download paste" class="hidden text-gray-300 hover:text-white focus:outline-none flex justify-center">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
                 </button>
-                <button type="button" data-bin-action="preview" title="Preview rendered markdown" aria-label="Preview markdown" class="hidden text-gray-300 hover:text-white focus:outline-none flex justify-center">
+                <button type="button" data-bin-action="toggle-render" title="Show raw text" aria-label="Show raw text" aria-pressed="true" class="md-toggle hidden text-gray-300 hover:text-white focus:outline-none flex justify-center">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                 </button>
                 <span id="copyToast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 bg-blue-600 text-white text-xs px-4 py-2 rounded-lg z-50 whitespace-nowrap" style="box-shadow:0 4px 12px rgba(0,0,0,0.4);">Copied!</span>
@@ -264,9 +264,16 @@
         </div>
     </div>
     <main id="mainContent" class="flex-grow w-full h-full px-0 sm:px-6 overflow-auto" style="filter:blur(8px);pointer-events:none;">
-        <div class="flex flex-row w-full h-full overflow-auto">
+        <div id="rawView" class="flex flex-row w-full h-full overflow-auto">
             <div id="lineNumbers" class="text-gray-500 select-none text-xs sm:text-base font-mono overflow-hidden flex-shrink-0 flex flex-col pt-2"></div>
             <pre id="pasteContent" class="flex-grow font-mono text-xs sm:text-base whitespace-pre-wrap break-words overflow-auto pt-2"><code id="codeBlock" class="hljs"></code></pre>
+        </div>
+        <div id="mdInline" class="hidden w-full h-full overflow-auto md-inline">
+            <div class="md-inline-bar flex items-center justify-end gap-3 px-3 sm:px-5 pt-3">
+                <p id="mdInlineStatus" class="hidden text-xs text-red-300 mr-auto" role="status"></p>
+                <button id="mdInlinePdf" type="button" class="bg-blue-500 hover:bg-blue-600 disabled:opacity-60 text-white font-bold py-1.5 px-3 rounded text-xs sm:text-sm whitespace-nowrap">Download PDF</button>
+            </div>
+            <div id="mdInlineBody" class="md-content md-body md-inline-body"></div>
         </div>
     </main>
 
@@ -279,9 +286,16 @@
     </div>
     {% endif %}
     <main id="mainContent" class="flex-grow w-full h-full px-0 sm:px-6 overflow-auto">
-        <div class="flex flex-row w-full h-full overflow-auto">
+        <div id="rawView" class="flex flex-row w-full h-full overflow-auto{% if language == 'markdown' %} hidden{% endif %}">
             <div id="lineNumbers" class="text-gray-500 select-none text-xs sm:text-base font-mono overflow-hidden flex-shrink-0 flex flex-col pt-2"></div>
             <pre id="pasteContent" class="flex-grow font-mono text-xs sm:text-base whitespace-pre-wrap break-words overflow-auto pt-2"><code id="codeBlock" class="language-{{ language }} hljs"></code></pre>
+        </div>
+        <div id="mdInline" class="w-full h-full overflow-auto md-inline{% if language != 'markdown' %} hidden{% endif %}">
+            <div class="md-inline-bar flex items-center justify-end gap-3 px-3 sm:px-5 pt-3">
+                <p id="mdInlineStatus" class="hidden text-xs text-red-300 mr-auto" role="status"></p>
+                <button id="mdInlinePdf" type="button" class="bg-blue-500 hover:bg-blue-600 disabled:opacity-60 text-white font-bold py-1.5 px-3 rounded text-xs sm:text-sm whitespace-nowrap">Download PDF</button>
+            </div>
+            <div id="mdInlineBody" class="md-content md-body md-inline-body"></div>
         </div>
     </main>
     {% endif %}

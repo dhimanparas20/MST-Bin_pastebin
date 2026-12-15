@@ -8,10 +8,12 @@
 //   getTitle()         -> title used as the default file name
 //   getKey()           -> paste ID (fallback file name)
 // and fire "mstbin:languagechange" on document when the language changes.
-// Buttons opt in with data-bin-action="download" | "preview".
+// Buttons opt in with data-bin-action="download" | "preview" | "toggle-render".
+// "toggle-render" is the viewer's inline Raw/Rendered switch: when the page has #rawView
+// and #mdInline, markdown pastes open rendered and the button flips between the two.
 document.addEventListener("DOMContentLoaded", () => {
   const buttons = (action) => Array.from(document.querySelectorAll(`[data-bin-action="${action}"]`))
-  if (!buttons("download").length && !buttons("preview").length) return
+  if (!buttons("download").length && !buttons("preview").length && !buttons("toggle-render").length) return
 
   // Internal language name -> file extension ("" = no extension, e.g. Dockerfile).
   const EXTENSIONS = {
@@ -208,18 +210,18 @@ document.addEventListener("DOMContentLoaded", () => {
     return pdfLoad
   }
 
-  async function downloadPdf() {
-    if (!renderedHtml || pdfBtn.disabled) return
-    const label = pdfBtn.textContent
-    pdfBtn.disabled = true
-    pdfBtn.textContent = "Preparing PDF..."
-    showPreviewStatus("")
+  async function exportPdf(btn, html, name, showStatus) {
+    if (!html || btn.disabled) return
+    const label = btn.textContent
+    btn.disabled = true
+    btn.textContent = "Preparing PDF..."
+    showStatus("")
     // html2pdf clones the element it is given; the off-screen wrapper keeps it laid out but invisible.
     const wrapper = document.createElement("div")
     wrapper.className = "md-pdf-stage"
     const holder = document.createElement("div")
     holder.className = "md-content md-pdf"
-    holder.innerHTML = renderedHtml
+    holder.innerHTML = html
     wrapper.appendChild(holder)
     document.body.appendChild(wrapper)
     try {
@@ -227,21 +229,74 @@ document.addEventListener("DOMContentLoaded", () => {
       const scale = holder.scrollHeight > 12000 ? 1 : 2
       await window.html2pdf().set({
         margin: [12, 12, 12, 12],
-        filename: buildFilename(previewName, "pdf"),
+        filename: buildFilename(name, "pdf"),
         image: { type: "jpeg", quality: 0.95 },
         html2canvas: { scale, useCORS: true, backgroundColor: "#ffffff", logging: false },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
         pagebreak: { mode: ["css", "legacy"], avoid: ["pre", "blockquote", "img", "tr", "h1", "h2", "h3"] }
       }).from(holder).save()
     } catch (error) {
-      showPreviewStatus("Could not create the PDF. Check your connection and try again.")
+      showStatus("Could not create the PDF. Check your connection and try again.")
     } finally {
       wrapper.remove()
-      pdfBtn.disabled = false
-      pdfBtn.textContent = label
+      btn.disabled = false
+      btn.textContent = label
     }
   }
-  pdfBtn.addEventListener("click", downloadPdf)
+  pdfBtn.addEventListener("click", () => exportPdf(pdfBtn, renderedHtml, previewName, showPreviewStatus))
+
+  // ===== Inline rendered view (viewer) =====
+  const rawView = document.getElementById("rawView")
+  const inlineView = document.getElementById("mdInline")
+  const inlineBody = document.getElementById("mdInlineBody")
+  const inlinePdf = document.getElementById("mdInlinePdf")
+  const inlineStatus = document.getElementById("mdInlineStatus")
+  const hasInline = !!(rawView && inlineView && inlineBody)
+  const librariesLoaded = () => typeof marked !== "undefined" && typeof DOMPurify !== "undefined"
+  let renderedMode = true
+  let inlineHtml = ""
+  let inlineSource = null
+
+  function showInlineStatus(message) {
+    if (!inlineStatus) return
+    inlineStatus.textContent = message
+    inlineStatus.classList.toggle("hidden", !message)
+  }
+
+  function showInline(text) {
+    if (inlineSource !== text) {
+      inlineHtml = renderMarkdown(text)
+      inlineBody.innerHTML = inlineHtml
+      if (typeof hljs !== "undefined") {
+        inlineBody.querySelectorAll("pre code").forEach((block) => {
+          try { hljs.highlightElement(block) } catch (error) { /* unknown language: leave plain */ }
+        })
+      }
+      inlineSource = text
+    }
+    showInlineStatus("")
+    rawView.classList.add("hidden")
+    inlineView.classList.remove("hidden")
+  }
+
+  function showRaw() {
+    inlineView.classList.add("hidden")
+    rawView.classList.remove("hidden")
+  }
+
+  if (inlinePdf) {
+    inlinePdf.addEventListener("click", () => {
+      const c = ctx()
+      exportPdf(inlinePdf, inlineHtml, (c && (c.getTitle() || c.getKey())) || "markdown", showInlineStatus)
+    })
+  }
+
+  function syncInlineView(markdown) {
+    if (!hasInline) return
+    const c = ctx()
+    if (markdown && renderedMode && librariesLoaded() && c.getText().trim()) showInline(c.getText())
+    else showRaw()
+  }
 
   // ===== Overlay helpers =====
   let lastOpener = null
@@ -275,6 +330,10 @@ document.addEventListener("DOMContentLoaded", () => {
   // ===== Buttons =====
   buttons("download").forEach((btn) => btn.addEventListener("click", () => openDownload(btn)))
   buttons("preview").forEach((btn) => btn.addEventListener("click", () => openPreview(btn)))
+  buttons("toggle-render").forEach((btn) => btn.addEventListener("click", () => {
+    renderedMode = !renderedMode
+    refreshButtons()
+  }))
 
   function refreshButtons() {
     const c = ctx()
@@ -282,6 +341,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const markdown = ready && c.getLanguage() === "markdown"
     buttons("download").forEach((btn) => btn.classList.toggle("hidden", !ready))
     buttons("preview").forEach((btn) => btn.classList.toggle("hidden", !markdown))
+    const canToggle = markdown && hasInline && librariesLoaded()
+    syncInlineView(markdown)
+    buttons("toggle-render").forEach((btn) => {
+      btn.classList.toggle("hidden", !canToggle)
+      btn.classList.toggle("is-active", renderedMode)
+      btn.setAttribute("aria-pressed", renderedMode ? "true" : "false")
+      const label = renderedMode ? "Show raw text" : "Show rendered markdown"
+      btn.title = label
+      btn.setAttribute("aria-label", label)
+    })
   }
   document.addEventListener("mstbin:languagechange", refreshButtons)
   refreshButtons()

@@ -30,8 +30,9 @@ MST Bin is a modern, feature-rich pastebin clone that allows users to share text
 - **View-once pastes** — paste auto-deletes after first view, "VIEW ONCE" warning shown; the creator's redirect after saving is not counted as a view
 - **Delete after N views** — set a max view count, paste auto-deletes after N views
 - **Download as a file** — Download button in the editor sidebar and the viewer navbar works for saved and unsaved pastes. A dialog asks for the file name and extension. The extension is prefilled from the language (chosen explicitly or auto-detected: `py`, `js`, `md`, ...); for plain text or an undetected language it asks you to pick one. Dockerfile downloads as `Dockerfile` with no extension
-- **Markdown preview** — when the language is Markdown (chosen or auto-detected), a Preview button appears in the editor sidebar and the viewer navbar. It renders the content (GFM: tables, task lists, fenced code) in a dialog, saved or not. Output is sanitized with DOMPurify; links open in a new tab
-- **Markdown to PDF** — "Download PDF" in the preview dialog exports the rendered markdown as an A4 PDF (html2pdf.js, loaded on first use)
+- **Markdown preview (editor)** — when the language is Markdown (chosen or auto-detected), a Preview button appears in the editor sidebar. It renders the unsaved content (GFM: tables, task lists, fenced code) in a dialog. Output is sanitized with DOMPurify; links open in a new tab
+- **Rendered markdown view (viewer)** — markdown pastes open already rendered. A toggle icon in the viewer navbar switches between the rendered view and the raw highlighted text (copy always copies the raw text). If the markdown libraries fail to load, the raw view is shown
+- **Markdown to PDF** — "Download PDF" (in the editor's preview dialog and above the viewer's rendered view) exports the rendered markdown as an A4 PDF (html2pdf.js, loaded on first use)
 - **Load paste by ID** — paste ID + Go in the top navbar on editor and viewer pages (`/` focuses the input)
 - **New paste button** — the `+` icon in the navbar opens a new editor in a new tab (Ctrl+N still opens it in the same tab)
 - **Language selector** — 25+ languages (Python, JS, Go, Rust, SQL, YAML, Dockerfile, etc.)
@@ -44,7 +45,7 @@ MST Bin is a modern, feature-rich pastebin clone that allows users to share text
 
 ### Using the Editor
 
-- **Download / preview:** Download works for any paste. Preview and Download PDF appear only while the effective language is Markdown. Auto-detect treats text as Markdown when at least three markdown constructs appear (heading, list, link, bold, fenced block, table, quote); otherwise pick Markdown in the selector.
+- **Download / preview:** Download works for any paste. In the editor, Preview and Download PDF appear only while the effective language is Markdown; in the viewer the rendered/raw toggle does. Auto-detect treats text as Markdown when at least three markdown constructs appear (heading, list, link, bold, fenced block, table, quote); otherwise pick Markdown in the selector.
 - **Syntax colors:** leave the language selector on **Auto Detect**, or choose a language explicitly. Highlighting happens directly in the editor before saving. Detection runs after a 600 ms pause, examines the first 5,000 characters, and uses plain text when no confident supported match is found.
 - **Word wrap:** the checkbox below the language selector starts checked on each new editor page. Uncheck it for horizontal scrolling. Wrapping is display-only: it does not insert newlines or change the saved content, and the setting is not persisted between pages.
 - **Suggestions:** supported code modes show suggestions while typing. Press **Ctrl+Space** to request them manually, use the arrow keys to navigate, **Enter/Tab** to accept, and **Esc** to dismiss. Automatic suggestions skip comments and plain-text mode.
