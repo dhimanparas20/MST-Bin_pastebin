@@ -716,3 +716,192 @@ main:not(.not-found-main) > div {
   flex-direction: column;
   justify-content: flex-start;
 }
+
+/* ===== Download dialog + markdown preview (bin-tools.js) ===== */
+.bt-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.bt-overlay.is-open {
+  display: flex;
+}
+
+.bt-dialog {
+  width: 100%;
+  max-width: 28rem;
+  max-height: calc(100vh - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
+  overflow-y: auto;
+  outline: none;
+}
+
+.bt-dialog-wide {
+  max-width: 56rem;
+  height: calc(100vh - 1.5rem);
+  height: calc(100dvh - 1.5rem);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.bt-header {
+  flex: 0 0 auto;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.bt-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1rem;
+}
+
+@media (min-width: 640px) {
+  .bt-scroll {
+    padding: 1.5rem 2rem;
+  }
+}
+
+/* Shared markdown typography. Tailwind's reset strips list/heading styles, so restore them. */
+.md-content {
+  --md-fg: #e5e7eb;
+  --md-muted: #9ca3af;
+  --md-border: rgba(255, 255, 255, 0.16);
+  --md-code-bg: rgba(255, 255, 255, 0.09);
+  --md-pre-bg: rgba(0, 0, 0, 0.45);
+  --md-link: #60a5fa;
+  --md-quote: #60a5fa;
+  color: var(--md-fg);
+  font-size: 0.95rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.md-content > :first-child { margin-top: 0; }
+.md-content > :last-child { margin-bottom: 0; }
+
+.md-content h1, .md-content h2, .md-content h3,
+.md-content h4, .md-content h5, .md-content h6 {
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 1.5em 0 0.6em;
+}
+.md-content h1 { font-size: 1.9em; padding-bottom: 0.3em; border-bottom: 1px solid var(--md-border); }
+.md-content h2 { font-size: 1.5em; padding-bottom: 0.25em; border-bottom: 1px solid var(--md-border); }
+.md-content h3 { font-size: 1.25em; }
+.md-content h4 { font-size: 1.05em; }
+.md-content h5, .md-content h6 { font-size: 0.95em; color: var(--md-muted); }
+
+.md-content p, .md-content ul, .md-content ol,
+.md-content blockquote, .md-content pre, .md-content table { margin: 0 0 1em; }
+
+.md-content ul { list-style: disc; padding-left: 1.6em; }
+.md-content ol { list-style: decimal; padding-left: 1.6em; }
+.md-content ul ul { list-style: circle; margin-bottom: 0; }
+.md-content li { margin: 0.25em 0; }
+.md-content li > ul, .md-content li > ol { margin: 0.25em 0 0; }
+.md-content li input[type="checkbox"] { margin-right: 0.45em; vertical-align: middle; }
+.md-content ul:has(> li > input[type="checkbox"]) { list-style: none; padding-left: 0.4em; }
+
+.md-content a { color: var(--md-link); text-decoration: underline; }
+.md-content strong { font-weight: 700; }
+.md-content em { font-style: italic; }
+.md-content del { text-decoration: line-through; }
+
+.md-content blockquote {
+  padding: 0.1em 1em;
+  color: var(--md-muted);
+  border-left: 4px solid var(--md-quote);
+}
+
+.md-content code {
+  font-family: "Courier New", monospace;
+  font-size: 0.88em;
+  padding: 0.15em 0.4em;
+  border-radius: 4px;
+  background: var(--md-code-bg);
+}
+
+.md-content pre {
+  padding: 0.9em 1em;
+  border-radius: 8px;
+  background: var(--md-pre-bg);
+  overflow-x: auto;
+  line-height: 1.5;
+}
+.md-content pre code {
+  padding: 0;
+  background: transparent;
+  font-size: 0.85em;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.md-content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.md-content th, .md-content td {
+  padding: 0.45em 0.8em;
+  border: 1px solid var(--md-border);
+  text-align: left;
+}
+.md-content th { font-weight: 700; background: var(--md-code-bg); }
+
+.md-content hr { border: 0; border-top: 1px solid var(--md-border); margin: 1.5em 0; }
+.md-content img { max-width: 100%; height: auto; }
+
+/* PDF export: light page, rendered off-screen then captured by html2pdf */
+.md-pdf-stage {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  pointer-events: none;
+}
+
+.md-pdf {
+  --md-fg: #111827;
+  --md-muted: #4b5563;
+  --md-border: #d1d5db;
+  --md-code-bg: #f3f4f6;
+  --md-pre-bg: #f3f4f6;
+  --md-link: #1d4ed8;
+  --md-quote: #9ca3af;
+  width: 720px;
+  padding: 0;
+  background: #ffffff;
+  font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 14px;
+}
+.md-pdf pre { white-space: pre-wrap; overflow: visible; }
+.md-pdf pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.md-pdf table { display: table; width: 100%; overflow: visible; }
+
+/* Viewer navbar on very narrow phones: the download/preview icons need a little room. */
+@media (max-width: 400px) {
+  .paste-nav > div:last-child {
+    gap: 0.25rem;
+  }
+
+  .paste-nav > div:last-child button > svg,
+  .paste-nav > div:last-child a > svg {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  .paste-nav #navPasteKey {
+    width: 3.25rem;
+  }
+}

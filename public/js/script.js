@@ -99,6 +99,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   let currentLanguage = "auto"
+  let effectiveLanguage = "plaintext"
   let activeLanguage = null
   let modeRequestId = 0
   const modeLoads = new Map()
@@ -130,9 +131,25 @@ document.addEventListener("DOMContentLoaded", () => {
 
   lineNumbers.style.display = "none"
 
+  // highlight.js often mislabels ATX-style markdown (e.g. as "less"), so count
+  // distinct markdown constructs: headings, lists, links, bold, fences, tables, quotes.
+  function markdownSignals(sample) {
+    const checks = [
+      /^#{1,6}[ \t]+\S/m,
+      /^[ \t]*(?:[-*+]|\d+\.)[ \t]+\S/m,
+      /\[[^\]\n]+\]\([^)\s]+\)/,
+      /\*\*[^*\n]+\*\*/,
+      /^```/m,
+      /^\|.+\|[ \t]*\n\|?[ \t]*:?-{3,}/m,
+      /^>[ \t]+\S/m
+    ]
+    return checks.reduce((count, re) => count + (re.test(sample) ? 1 : 0), 0)
+  }
+
   function detectLanguage(code) {
     if (!code || !code.trim()) return null
     const sample = code.substring(0, 5000)
+    if (markdownSignals(sample) >= 3) return "markdown"
     const result = hljs.highlightAuto(sample)
     if (result.relevance >= 3 && result.language) {
       const lang = HLJS_ALIAS_MAP[result.language] || result.language
@@ -142,6 +159,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function setEditorMode(language) {
+    effectiveLanguage = language
+    document.dispatchEvent(new Event("mstbin:languagechange"))
     const label = languageSelect.querySelector(`option[value="${language}"]`).textContent
     languageStatus.textContent = currentLanguage === "auto"
       ? (language === "plaintext" ? "Auto-detecting as you type" : `Detected: ${label}`)
@@ -223,6 +242,16 @@ document.addEventListener("DOMContentLoaded", () => {
   })
 
   autoDetectAndSwitch()
+
+  // Read by bin-tools.js (download + markdown preview).
+  window.MSTBinContext = {
+    ready: () => true,
+    getText: () => editor.getValue(),
+    getLanguage: () => effectiveLanguage,
+    resolveLanguage: () => (currentLanguage === "auto" ? (detectLanguage(editor.getValue()) || "plaintext") : currentLanguage),
+    getTitle: () => (document.getElementById("pasteHeading").value || "").trim(),
+    getKey: () => ""
+  }
 
   // ===== SIDEBAR TOGGLE =====
   function openSidebar() {

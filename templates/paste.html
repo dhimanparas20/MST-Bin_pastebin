@@ -120,6 +120,12 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
                     </svg>
                 </button>
+                <button type="button" data-bin-action="download" title="Download paste as a file" aria-label="Download paste" class="hidden text-gray-300 hover:text-white focus:outline-none flex justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                </button>
+                <button type="button" data-bin-action="preview" title="Preview rendered markdown" aria-label="Preview markdown" class="hidden text-gray-300 hover:text-white focus:outline-none flex justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                </button>
                 <span id="copyToast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 bg-blue-600 text-white text-xs px-4 py-2 rounded-lg z-50 whitespace-nowrap" style="box-shadow:0 4px 12px rgba(0,0,0,0.4);">Copied!</span>
                 {% endif %}
                 <span class="flex items-center text-gray-300 text-xs sm:text-sm gap-1">
@@ -188,6 +194,10 @@
                 <li class="flex items-start gap-2">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-pink-400 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z" /></svg>
                     <span><strong>Custom keys &amp; prefixes</strong> &mdash; Choose your own paste ID (4-40 characters) and/or a prefix (up to 15) to get IDs like <code>team_ab12cd</code>. Find them later with the prefix search.</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-blue-300 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                    <span><strong>Download &amp; Markdown preview</strong> &mdash; Save any paste as a file with the right extension. Markdown pastes can be previewed rendered and exported as PDF.</span>
                 </li>
             </ul>
             <div class="text-left mb-4">
@@ -283,10 +293,13 @@
     </footer>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
     <script>
         var PASTE_KEY = {{ paste_key | tojson }};
         var PASSWORD_REQUIRED = {{ password_required | tojson }};
         var PASTE_NOT_FOUND = {{ paste_not_found | tojson }};
+        var pasteLanguage = {{ language | tojson }};
 
         document.addEventListener('DOMContentLoaded', function() {
             var navPasteKey = document.getElementById('navPasteKey');
@@ -433,8 +446,19 @@
                     codeBlock.className = 'language-' + (lang || 'plaintext') + ' hljs';
                     hljs.highlightElement(codeBlock);
                 }
+                pasteLanguage = lang || pasteLanguage;
                 updateLineNumbers();
+                document.dispatchEvent(new Event('mstbin:languagechange'));
             }
+
+            // Read by bin-tools.js (download + markdown preview).
+            window.MSTBinContext = {
+                ready: function() { return !PASSWORD_REQUIRED; },
+                getText: function() { return codeBlock ? codeBlock.textContent : ''; },
+                getLanguage: function() { return pasteLanguage; },
+                getTitle: function() { return {{ heading | tojson }} || ''; },
+                getKey: function() { return PASTE_KEY; }
+            };
 
             if (PASSWORD_REQUIRED) {
                 var modalPassword = document.getElementById('modalPassword');
@@ -569,5 +593,6 @@
         });
     </script>
     <script src="{{ static_base_url }}/js/prefix-search.js"></script>
+    <script src="{{ static_base_url }}/js/bin-tools.js"></script>
 </body>
 </html>

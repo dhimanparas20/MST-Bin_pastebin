@@ -29,6 +29,7 @@ MST Bin is a pastebin web app: users paste text/code, get a shareable link. Flas
     ├── js/
     │   ├── script.js       # Editor logic: CodeMirror init, language detection, save, sidebar
     │   ├── prefix-search.js # Prefix search modal (shared by index.html and paste.html)
+    │   ├── bin-tools.js    # Download dialog + markdown preview/PDF (shared by index.html and paste.html)
     │   └── admin.js        # Admin logic: analytics, CRUD, charts, pagination, search/filter
     └── img/
         ├── favicon.ico
@@ -172,6 +173,7 @@ MST Bin is a pastebin web app: users paste text/code, get a shareable link. Flas
 - Modes loaded dynamically: typescript, go, rust, swift, lua, perl, dockerfile, nginx
 - **Addon dependencies**: simple-mode (needed by Rust), matchbrackets, closebrackets, closetag, show-hint (JS + CSS), anyword-hint, javascript-hint, css-hint, sql-hint, xml-hint, html-hint. Load CSS mode before htmlmixed; load xml-hint before html-hint; load addons before `script.js` initializes the editor.
 - **Hamburger sidebar**: `<aside id="sidePanel">` — glassmorphism panel on right side. Desktop auto-open (pushes editor left), mobile closed by default with overlay
+- **Download/Preview buttons**: bottom of the sidebar above Save (`data-bin-action`, Preview hidden unless Markdown). Not in the navbar: the editor navbar has no room at 320px
 - **Sidebar controls**: title (maxlength 40), custom key (4-40; spaces auto-replaced with `-`), ID prefix `#keyPrefix` (maxlength 15) with `#keyPreview` showing the resulting ID, language selector, description textarea (optional, maxlength 100, multi-line, below language), lock toggle + password + eye icon, auto-delete (value + unit: sec/min/hr/day/week/month), view-once toggle, delete-after-N-views toggle
 - **Navbar**: logo, paste ID + Go (load paste), Save (when sidebar closed), prefix search `#prefixSearchBtn`, new paste (`target="_blank"`, opens a new tab), about, hamburger
 - **Save button**: also at sidebar bottom when open; spinner + disabled during save
@@ -183,6 +185,7 @@ MST Bin is a pastebin web app: users paste text/code, get a shareable link. Flas
 - highlight.js 11 CDN (monokai theme)
 - Paste content injected via JS: `codeBlock.textContent = {{ paste | tojson }}` — XSS safe, preserves raw characters
 - **Navbar layout**: left = logo + MST Bin + language badge + paste key; title as a flex item between the groups (≥900px; truncates instead of overlapping), or on its own `.paste-nav-subtitle` row below 900px where the controls wrap onto a second row; right = paste ID nav, copy/share, views, prefix search `#prefixSearchBtn`, new paste (`target="_blank"`), info flyout toggle, about
+- **Download / Preview icons**: after the share-URL button, `data-bin-action` buttons (hidden for locked pastes until unlocked; Preview only for `markdown`). At 400px and below the right-hand controls tighten (gap, 18px icons, narrower ID box) so the row still fits at 320px
 - **Info flyout** (`#infoPanel`): toggleable right panel — title, description (if set), paste ID, language, views (/ max), created, expiry, badges (password / view-once / max views / encryption). Toggle via list icon button or Ctrl+I; Esc / overlay closes
 - Custom line numbers (`#lineNumbers`) synced with pasteContent scroll
 - **Password modal**: glassmorphism overlay with blur backdrop, password input with eye toggle, POST to `/api/access/<key>`; copy/share buttons un-hide after unlock
@@ -221,6 +224,8 @@ MST Bin is a pastebin web app: users paste text/code, get a shareable link. Flas
 - **`detectLanguage(code)`**: uses `hljs.highlightAuto()` on the first 5,000 characters, relevance ≥ 3 threshold, validates against MODE_MAP; no confident match falls back to plaintext
 - **`setEditorMode(language)`**: resolves MIME types via `CodeMirror.resolveMode()`, loads modes dynamically with shared promises and stale-request protection, updates the language status
 - **Mode-load state**: `activeLanguage` avoids resetting the same mode; `modeLoads` shares downloads by URL; `modeRequestId` prevents late responses from overriding newer selections. Failed loads clear retry state and display feedback. Confirm the mode actually registered after download.
+- **Markdown detection**: `markdownSignals()` counts distinct markdown constructs; `detectLanguage()` returns `markdown` when at least 3 match (highlight.js mislabels ATX markdown as `less`/`csharp`), before running `hljs.highlightAuto`. Other paths are unchanged
+- **bin-tools context**: `effectiveLanguage` is set at the top of `setEditorMode` (which fires `mstbin:languagechange`); `window.MSTBinContext.resolveLanguage()` re-runs detection for Auto so a quick click after pasting is accurate
 - **Editor assistance**: CodeMirror hint addons (automatic while typing and Ctrl+Space), smart indentation, matching/auto-closing brackets, HTML/XML tag closing; simple-mode addon supports languages such as Rust
 - **Completion behavior**: automatic hints use single-line `+input` events after two word characters or `.`/`<`, skip comments/plaintext, and avoid reopening an active menu. `completeSingle: false` prevents automatic insertion of a lone suggestion. Ctrl+Space requests hints; arrow keys navigate, Enter/Tab accept, Esc dismiss. Dedicated providers cover JavaScript/CSS/SQL/HTML; other modes use available keyword/document-word hints. XML hints need schema information for tag suggestions. No language server or AI service is involved.
 - **Word wrap**: `#wordWrap` checkbox is checked by default and toggles CodeMirror's `lineWrapping` without changing content
@@ -249,6 +254,14 @@ MST Bin is a pastebin web app: users paste text/code, get a shareable link. Flas
 - Results are `<a href="/<key>">` rows: key, language, badges (password, view-once, max views, encrypted), title, description, created, views, expiry; view-once rows warn that opening uses the single view
 - Esc is handled in the capture phase with `stopImmediatePropagation()` so it closes only this modal; focus returns to the search button
 
+### `public/js/bin-tools.js`
+- Loaded last by both `index.html` and `paste.html` (after `script.js` / the inline viewer script); no-op if no `[data-bin-action]` button exists. Frontend only, no backend or API change
+- **Page contract**: the page sets `window.MSTBinContext = {ready(), getText(), getLanguage() (cached), resolveLanguage()? (fresh), getTitle(), getKey()}` and fires `mstbin:languagechange` on `document` when the effective language changes. Editor context lives in `script.js` (`setEditorMode` fires the event); viewer context lives in the `paste.html` inline script (`renderContent` fires it after unlock). Buttons opt in with `data-bin-action="download"` / `"preview"`; `refreshButtons()` hides download until `ready()` (locked pastes) and preview unless the language is `markdown`
+- **Download**: always shows a dialog (file name + extension). Extension comes from `EXTENSIONS` (language to ext) when the effective language is known and not `plaintext`, else prefilled `txt` with a "choose it yourself" note. Dockerfile defaults to name `Dockerfile`, no extension. `buildFilename()` strips path/illegal chars, spaces to `-`, max 100, and avoids doubling the extension. Saved via Blob + `<a download>`; viewer text is `codeBlock.textContent` (raw, not `innerText`)
+- **Preview**: `marked.parse(text, {gfm:true})` then `DOMPurify.sanitize` (hook: links `target=_blank rel=noopener noreferrer`, images `referrerpolicy=no-referrer`), code blocks highlighted with hljs. Content is a snapshot at open time
+- **PDF**: html2pdf.js is lazy-loaded from cdnjs on first click; the sanitized HTML is rendered in an off-screen `.md-pdf-stage > .md-content.md-pdf` (light theme, 720px wide) and captured to A4. Scale drops from 2 to 1 above 12000px height to stay under canvas limits. Output is raster, not selectable text
+- Dialogs are built at runtime (`.bt-overlay`, z-index 60); Esc is handled in the capture phase with `stopImmediatePropagation()` so it closes only these dialogs
+
 ### `public/js/admin.js`
 - **Pagination state**: `currentPage`, `currentSortBy`, `currentSortOrder`, `currentSearch`, `currentLanguage`, `currentEncryption`, `perPage`
 - **`loadAnalytics()`**: fetches `/api/admin/analytics`, updates 8 stat cards, updates charts
@@ -273,6 +286,7 @@ MST Bin is a pastebin web app: users paste text/code, get a shareable link. Flas
 - **Editor layout**: `body.editor-page` is locked to `100dvh` with `overflow: hidden`; `#editorContainer` is `flex: 1 1 auto; min-height: 0` so the board fills the screen and CodeMirror scrolls internally. `#mainContent` and `footer` use `width: auto` (overriding Tailwind `w-full`) so the sidebar's `margin-right` (set by `script.js` on both) shrinks them instead of pushing them under the sidebar
 - **Responsive**: viewer navbar wraps to two rows below 900px; editor navbar hides the "MST" label and tightens spacing ≤400px so the menu button stays visible at 320px
 - **`prefers-reduced-motion`**: disables aurora, gradient shifts, accent line, board fade-in and hover lifts
+- **Download/preview styles** (end of file): `.bt-overlay/.bt-dialog` dialogs, `.md-content` markdown typography (Tailwind's reset strips list/heading styles, so they are restored), `.md-pdf` light variant for PDF export, ≤400px viewer navbar tightening
 - Completion menu overrides target `.CodeMirror-hints.monokai`, with a dark slate background and blue active row. The editor flex child uses `min-width: 0` so wrapped long lines fit the available width.
 - highlight.js overrides: transparent background over `--board-tint`, monokai color palette
 - Modal glassmorphism: `backdrop-filter: blur(16px)`, slate-tinted semi-transparent bg, box shadow
@@ -362,3 +376,4 @@ node --check public/js/admin.js
 14. **Custom key / title limits** — Custom key: spaces/whitespace auto-replaced with `-`, then must match `^[a-zA-Z0-9_-]{4,40}$` (client + server). Prefix: 1-15 of `[a-zA-Z0-9-]` (no `_`, it is the separator), trailing `_` stripped. Stored keys can be up to 56 chars. Title truncated to 40 chars. Description truncated to 100 chars. Load-paste ID inputs also normalize spaces→`-`.
 15. **Prefix search is public** — anyone who knows or guesses a prefix sees titles, descriptions and dates of its pastes (never content). Treat prefixes as labels, not secrets. There is no rate limiting on `/api/search`.
 16. **New paste `+` icon opens a new tab** — both navbars use `target="_blank" rel="noopener"`. The logo and Ctrl+N still navigate in the same tab.
+17. **Markdown/PDF libraries are CDN scripts** — marked 12.0.2 and DOMPurify 3.1.6 are `<script>` tags in `index.html` and `paste.html`; html2pdf.js 0.10.1 is injected lazily by `bin-tools.js`. Always sanitize rendered markdown with DOMPurify before `innerHTML`.

@@ -182,8 +182,12 @@
             </div>
         </div>
 
-        <!-- Save button at bottom of sidebar -->
-        <div class="p-4 mt-auto border-t border-gray-700">
+        <!-- Download / preview + save at bottom of sidebar -->
+        <div class="p-4 mt-auto border-t border-gray-700 space-y-2">
+            <div class="flex gap-2">
+                <button type="button" data-bin-action="download" class="flex-1 bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 rounded text-sm transition-colors" title="Download this paste as a file">Download</button>
+                <button type="button" data-bin-action="preview" class="hidden flex-1 bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 rounded text-sm transition-colors" title="Preview rendered markdown">Preview</button>
+            </div>
             <button id="saveBtnSide" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-2.5 rounded text-sm transition-colors">
                 Save (Ctrl+S)
             </button>
@@ -271,6 +275,10 @@
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-pink-400 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z" /></svg>
                     <span><strong>Custom keys &amp; prefixes</strong> &mdash; Choose your own paste ID (4-40 characters) and/or a prefix (up to 15) to get IDs like <code>team_ab12cd</code>. Find them later with the prefix search.</span>
                 </li>
+                <li class="flex items-start gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-blue-300 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                    <span><strong>Download &amp; Markdown preview</strong> &mdash; Save any paste as a file with the right extension. Markdown pastes can be previewed rendered and exported as PDF.</span>
+                </li>
             </ul>
             <div class="text-left mb-4">
                 <p class="text-gray-400 text-xs font-semibold uppercase tracking-wide mb-2">Keyboard shortcuts</p>
@@ -330,8 +338,11 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/xml-hint.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/html-hint.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
     <script src="{{ static_base_url }}/js/script.js"></script>
     <script src="{{ static_base_url }}/js/prefix-search.js"></script>
+    <script src="{{ static_base_url }}/js/bin-tools.js"></script>
     <script>
         function updateMainPadding() {
             var navbar = document.getElementById('navbar');
