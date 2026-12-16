@@ -27,6 +27,7 @@ MST Bin is a pastebin web app: users paste text/code, get a shareable link. Flas
     │   ├── styles.css      # Main app styles: glassmorphism, CodeMirror overrides, responsive
     │   └── admin.css       # Admin panel styles: dark neutral-black + blue accent theme, tables, modals
     ├── js/
+    │   ├── fold-ranges.js  # Shared indent-based fold range helper (window.MSTFold.endFor)
     │   ├── script.js       # Editor logic: CodeMirror init, language detection, save, sidebar
     │   ├── prefix-search.js # Prefix search modal (shared by index.html and paste.html)
     │   ├── bin-tools.js    # Download dialog + markdown preview/PDF (shared by index.html and paste.html)
@@ -379,3 +380,5 @@ node --check public/js/admin.js
 15. **Prefix search is public** — anyone who knows or guesses a prefix sees titles, descriptions and dates of its pastes (never content). Treat prefixes as labels, not secrets. There is no rate limiting on `/api/search`.
 16. **New paste `+` icon opens a new tab** — both navbars use `target="_blank" rel="noopener"`. The logo and Ctrl+N still navigate in the same tab.
 17. **Markdown/PDF libraries are CDN scripts** — marked 12.0.2 and DOMPurify 3.1.6 are `<script>` tags in `index.html` and `paste.html`; html2pdf.js 0.10.1 is injected lazily by `bin-tools.js`. Always sanitize rendered markdown with DOMPurify before `innerHTML`.
+18. **Code folding** — `public/js/fold-ranges.js` exposes `MSTFold.endFor(lineAt, count, i)` (indent-based, includes a closing `}`/`]`/`)`/`</`/`end` line). Editor: CodeMirror `foldGutter` with a custom `rangeFinder` (`foldRange` in `script.js`); gutters are `["CodeMirror-linenumbers", "CodeMirror-foldgutter"]`. Viewer (`paste.html` `updateLineNumbers`): highlighted HTML is split per line into `span.cl` blocks (spans re-opened across lines); `#lineNumbers` rows (`.ln-row`) carry a `.fold-btn` and have their height synced to the line block so wrapped lines stay aligned. Hidden lines use `.is-hidden`, so always read paste text via `textContent` (never `innerText`, which skips hidden lines). `fold-ranges.js` must load before the inline viewer script.
+19. **Editor find** — `viewportMargin: 100` means the browser's Ctrl+F only sees rendered lines, so the editor loads CodeMirror's search addons (`search`, `searchcursor`, `dialog`, `matchesonscrollbar`, `jump-to-line`) and the default Ctrl-F maps to CodeMirror find over the whole document.

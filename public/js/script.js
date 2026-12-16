@@ -104,11 +104,24 @@ document.addEventListener("DOMContentLoaded", () => {
   let modeRequestId = 0
   const modeLoads = new Map()
 
+  // Language-agnostic folding (indent based, see fold-ranges.js).
+  function foldRange(cm, start) {
+    const line = start.line
+    const end = window.MSTFold.endFor((k) => cm.getLine(k), cm.lineCount(), line)
+    if (end === null) return undefined
+    return {
+      from: CodeMirror.Pos(line, cm.getLine(line).length),
+      to: CodeMirror.Pos(end, cm.getLine(end).length)
+    }
+  }
+
   const editor = CodeMirror.fromTextArea(pasteArea, {
     lineNumbers: true, theme: "monokai", mode: null,
     lineWrapping: wordWrap.checked, viewportMargin: 100,
     tabSize: 4, indentUnit: 4, indentWithTabs: false, autofocus: true,
     smartIndent: true, matchBrackets: true,
+    gutters: ["CodeMirror-linenumbers", "CodeMirror-foldgutter"],
+    foldGutter: { rangeFinder: foldRange },
     hintOptions: { completeSingle: false },
     extraKeys: {
       "Ctrl-Space": "autocomplete", "Cmd-Space": "autocomplete",

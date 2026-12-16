@@ -309,6 +309,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+    <script src="{{ static_base_url }}/js/fold-ranges.js"></script>
     <script>
         var PASTE_KEY = {{ paste_key | tojson }};
         var PASSWORD_REQUIRED = {{ password_required | tojson }};
@@ -426,7 +427,7 @@
                         var pc = document.getElementById('pasteContent');
                         if (pc) {
                             e.preventDefault();
-                            navigator.clipboard.writeText(pc.innerText || '').then(function() {
+                            navigator.clipboard.writeText(pc.textContent || '').then(function() {
                                 var toast = document.getElementById('copyToast');
                                 if (toast) {
                                     toast.textContent = 'Copied!';
@@ -445,13 +446,112 @@
             var codeBlock = document.getElementById('codeBlock');
             var lineNumbers = document.getElementById('lineNumbers');
 
+            var foldEnds = [];
+            var foldedStarts = {};
+            var lineEls = [];
+            var rowEls = [];
+
+            // Split highlight.js HTML into per-line HTML, re-opening spans across line breaks.
+            function splitHighlighted(html) {
+                var stack = [], lines = [], cur = '';
+                html.split(/(<span[^>]*>|<\/span>)/).forEach(function(part) {
+                    if (!part) return;
+                    if (part.indexOf('<span') === 0) { stack.push(part); cur += part; }
+                    else if (part === '</span>') { stack.pop(); cur += part; }
+                    else {
+                        part.split('\n').forEach(function(seg, idx) {
+                            if (idx > 0) {
+                                for (var c = 0; c < stack.length; c++) cur += '</span>';
+                                lines.push(cur);
+                                cur = stack.join('');
+                            }
+                            cur += seg;
+                        });
+                    }
+                });
+                lines.push(cur);
+                return lines;
+            }
+
+            function syncRowHeights() {
+                var heights = lineEls.map(function(el) {
+                    return el.classList.contains('is-hidden') ? 0 : el.getBoundingClientRect().height;
+                });
+                heights.forEach(function(h, i) {
+                    if (h > 0) rowEls[i].style.height = h + 'px';
+                });
+            }
+
+            function applyFolds() {
+                var hidden = [];
+                Object.keys(foldedStarts).forEach(function(s) {
+                    for (var k = +s + 1; k <= foldedStarts[s]; k++) hidden[k] = true;
+                });
+                lineEls.forEach(function(el, i) {
+                    var isFolded = foldedStarts[i] !== undefined;
+                    el.classList.toggle('is-hidden', !!hidden[i]);
+                    el.classList.toggle('is-folded', isFolded);
+                    rowEls[i].classList.toggle('is-hidden', !!hidden[i]);
+                    rowEls[i].classList.toggle('is-folded', isFolded);
+                    var btn = rowEls[i].querySelector('.fold-btn');
+                    if (btn) {
+                        btn.textContent = isFolded ? '\u25B8' : '\u25BE';
+                        btn.setAttribute('aria-expanded', isFolded ? 'false' : 'true');
+                        btn.setAttribute('aria-label', (isFolded ? 'Unfold' : 'Fold') + ' line ' + (i + 1));
+                    }
+                });
+                syncRowHeights();
+            }
+
+            function toggleFold(i) {
+                if (foldedStarts[i] !== undefined) delete foldedStarts[i];
+                else if (foldEnds[i] !== null && foldEnds[i] !== undefined) foldedStarts[i] = foldEnds[i];
+                applyFolds();
+            }
+
             function updateLineNumbers() {
-                var text = (pasteContent && pasteContent.innerText) ? pasteContent.innerText : '';
-                var lines = text.split('\n').length;
-                if (!text && PASSWORD_REQUIRED) lines = 1;
-                if (lineNumbers) lineNumbers.innerHTML = Array(lines).fill(0).map(function(_, i) {
-                    return '<div class="pr-2 text-right" style="line-height:1.5;padding:0 8px 0 0;min-width:2rem;">' + (i + 1) + '</div>';
-                }).join('');
+                var text = codeBlock ? codeBlock.textContent : '';
+                var plain = text.split('\n');
+                var htmlLines = text ? splitHighlighted(codeBlock.innerHTML) : [''];
+                var count = plain.length;
+                foldedStarts = {};
+                foldEnds = plain.map(function(_, i) {
+                    return window.MSTFold.endFor(function(k) { return plain[k]; }, count, i);
+                });
+                if (text && codeBlock) {
+                    codeBlock.innerHTML = htmlLines.map(function(h, i) {
+                        return '<span class="cl"><span class="cc">' + h + '</span><span class="fd"></span>' + (i < count - 1 ? '\n' : '') + '</span>';
+                    }).join('');
+                    lineEls = Array.prototype.slice.call(codeBlock.querySelectorAll('.cl'));
+                } else {
+                    lineEls = [];
+                }
+                if (lineNumbers) {
+                    lineNumbers.innerHTML = plain.map(function(_, i) {
+                        var slot = foldEnds[i] !== null
+                            ? '<button type="button" class="fold-btn" aria-expanded="true" aria-label="Fold line ' + (i + 1) + '">\u25BE</button>'
+                            : '<span class="fold-slot"></span>';
+                        return '<div class="ln-row" data-i="' + i + '"><span class="ln-num">' + (i + 1) + '</span>' + slot + '</div>';
+                    }).join('');
+                    rowEls = Array.prototype.slice.call(lineNumbers.querySelectorAll('.ln-row'));
+                }
+                if (lineEls.length) syncRowHeights();
+            }
+
+            if (lineNumbers && pasteContent) {
+                lineNumbers.addEventListener('click', function(e) {
+                    var btn = e.target.closest ? e.target.closest('.fold-btn') : null;
+                    if (btn) toggleFold(+btn.parentNode.getAttribute('data-i'));
+                });
+                pasteContent.addEventListener('click', function(e) {
+                    var dots = e.target.closest ? e.target.closest('.fd') : null;
+                    if (!dots) return;
+                    var idx = lineEls.indexOf(dots.parentNode);
+                    if (idx >= 0 && foldedStarts[idx] !== undefined) toggleFold(idx);
+                });
+                if (window.ResizeObserver) {
+                    new ResizeObserver(function() { if (lineEls.length) syncRowHeights(); }).observe(pasteContent);
+                }
             }
 
             function renderContent(data, lang) {
@@ -527,7 +627,7 @@
                             if (copyBtn) {
                                 copyBtn.classList.remove('hidden');
                                 copyBtn.addEventListener('click', function() {
-                                    navigator.clipboard.writeText(pasteContent ? pasteContent.innerText : '').catch(function() {});
+                                    navigator.clipboard.writeText(pasteContent ? pasteContent.textContent : '').catch(function() {});
                                 });
                             }
                             if (shareBtn) {
@@ -573,7 +673,7 @@
                 var copyBtn = document.getElementById('copyContentBtn');
                 if (copyBtn) {
                     copyBtn.addEventListener('click', function() {
-                        navigator.clipboard.writeText(pasteContent ? pasteContent.innerText : '').catch(function() {});
+                        navigator.clipboard.writeText(pasteContent ? pasteContent.textContent : '').catch(function() {});
                     });
                 }
 

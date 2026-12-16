@@ -20,6 +20,8 @@ MST Bin is a modern, feature-rich pastebin clone that allows users to share text
 - **Live syntax highlighting** — colors update while typing or pasting, before saving (CodeMirror 5 + monokai theme)
 - **Continuous auto language detection** — Auto Detect stays selected as content changes; the detected language appears separately below the selector
 - **Editor assistance** — live language-aware indentation, matching/auto-closing brackets, HTML/XML tag closing, and autocomplete (Ctrl+Space; suggestions vary by language)
+- **Code folding** — fold/unfold arrows next to the line numbers in the editor and the saved viewer, for every language. A block folds when the next line is indented deeper (JSON, YAML, Python, C-style, HTML...); a closing `}`/`]`/`)`/`</tag>`/`end` is folded with it. Click the arrow or the `⋯` marker. Fold state is not saved, and copy/download always use the full text
+- **Find in large pastes** — Ctrl+F in the editor opens CodeMirror's search (searches the whole paste, not just the visible lines; Enter/Shift+Enter next/previous, Esc closes). The viewer renders the whole paste, so the browser's Ctrl+F already covers it
 - **Word wrap** — enabled by default; toggle it in the editor sidebar
 - **Custom paste keys** — choose your own memorable key (4-40 chars, optional; spaces auto-converted to `-`)
 - **ID prefixes** — optional prefix (1-15 chars: letters, digits, `-`) gives IDs like `premagic_Ab12Cd`; combined with a custom key it becomes `premagic_my-key`. The sidebar previews the resulting ID
