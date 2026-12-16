@@ -630,8 +630,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // ===== SAVE =====
   let isSaving = false
-  function savePaste() {
-    if (isSaving) return
+  // skipSecretCheck is true only from the "Save without password" button
+  // (click listeners pass an Event, which must not count).
+  function savePaste(skipSecretCheck) {
+    if (isSaving || secretPromptOpen()) return
     const data = editor.getValue()
     const headingInput = document.getElementById("pasteHeading")
     const descriptionInput = document.getElementById("pasteDescription")
@@ -693,6 +695,22 @@ document.addEventListener("DOMContentLoaded", () => {
       body.max_views = mv
     }
 
+    // Looks like credentials and no password: suggest one (the user may still save).
+    if (!body.password && skipSecretCheck !== true && window.MSTLang && window.MSTLang.findSecrets) {
+      const reasons = []
+      const parts = body.files || [{ name: "", language: body.language, data: body.data }]
+      parts.forEach((f) => {
+        window.MSTLang.findSecrets(f.data, f.language).forEach((r) => {
+          const label = body.files ? `${r} (${f.name})` : r
+          if (reasons.indexOf(label) < 0) reasons.push(label)
+        })
+      })
+      if (reasons.length) {
+        showSecretPrompt(reasons, isLocked && !pastePassword.value.trim())
+        return
+      }
+    }
+
     isSaving = true
     const originalSideText = saveBtnSide.innerHTML
     const originalTopText = saveBtnTop.innerHTML
@@ -733,6 +751,78 @@ document.addEventListener("DOMContentLoaded", () => {
         alert("Error saving paste. Please try again.")
       })
   }
+
+  // ===== SECRET WARNING =====
+  const secretModal = document.createElement("div")
+  secretModal.id = "secretModal"
+  secretModal.className = "bt-overlay"
+  secretModal.innerHTML = `
+    <div class="bt-dialog glassmorphism-modal rounded-xl p-5 sm:p-6" role="alertdialog" aria-modal="true" aria-labelledby="secretTitle" aria-describedby="secretBody" tabindex="-1">
+      <div class="flex items-start gap-3 mb-3">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 text-yellow-300 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+        <div>
+          <h2 id="secretTitle" class="text-white text-base sm:text-lg font-bold">This paste may contain secrets</h2>
+          <p id="secretBody" class="text-gray-300 text-sm mt-1">Anyone with the link can read it. It looks like it contains:</p>
+        </div>
+      </div>
+      <ul id="secretReasons" class="text-sm text-yellow-300 list-disc pl-6 mb-3 space-y-0.5"></ul>
+      <p id="secretHint" class="text-gray-400 text-xs mb-4">Locking it with a password also encrypts it with that password.</p>
+      <div class="flex flex-wrap justify-end gap-2">
+        <button type="button" id="secretCancel" class="bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded text-sm">Cancel</button>
+        <button type="button" id="secretSaveAnyway" class="bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded text-sm">Save without password</button>
+        <button type="button" id="secretLock" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded text-sm">Lock with password</button>
+      </div>
+    </div>`
+  document.body.appendChild(secretModal)
+  const secretReasons = secretModal.querySelector("#secretReasons")
+  const secretHint = secretModal.querySelector("#secretHint")
+  let secretOpener = null
+
+  function secretPromptOpen() { return secretModal.classList.contains("is-open") }
+
+  function showSecretPrompt(reasons, lockOnButEmpty) {
+    secretReasons.textContent = ""
+    reasons.slice(0, 8).forEach((r) => {
+      const li = document.createElement("li")
+      li.textContent = r
+      secretReasons.appendChild(li)
+    })
+    secretHint.textContent = lockOnButEmpty
+      ? "Lock is on but the password is empty, so it would be saved unlocked."
+      : "Locking it with a password also encrypts it with that password."
+    secretOpener = document.activeElement
+    secretModal.classList.add("is-open")
+    secretModal.querySelector("#secretLock").focus()
+  }
+
+  function closeSecretPrompt(restoreFocus) {
+    secretModal.classList.remove("is-open")
+    if (restoreFocus && secretOpener && document.contains(secretOpener)) secretOpener.focus()
+    secretOpener = null
+  }
+
+  secretModal.querySelector("#secretCancel").addEventListener("click", () => closeSecretPrompt(true))
+  secretModal.querySelector("#secretSaveAnyway").addEventListener("click", () => {
+    closeSecretPrompt(false)
+    savePaste(true)
+  })
+  secretModal.querySelector("#secretLock").addEventListener("click", () => {
+    closeSecretPrompt(false)
+    if (!sidebarOpen) openSidebar()
+    if (!isLocked) lockToggleSide.click()
+    setTimeout(() => {
+      passwordSection.scrollIntoView({ block: "center" })
+      pastePassword.focus()
+    }, 320)
+  })
+  secretModal.addEventListener("click", (e) => { if (e.target === secretModal) closeSecretPrompt(true) })
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && secretPromptOpen()) {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      closeSecretPrompt(true)
+    }
+  }, true)
 
   saveBtnSide.addEventListener("click", savePaste)
   saveBtnTop.addEventListener("click", savePaste)

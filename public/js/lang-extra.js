@@ -72,7 +72,32 @@
     ini: "ini", toml: "toml", env: "env", log: "log"
   }
 
-  window.MSTLang = { detect, EXTENSIONS }
+  // Signs that a paste may hold credentials. Returns short human labels, never the
+  // matched values. Used to suggest (not force) a password before saving.
+  const SECRET_PATTERNS = [
+    ["a private key", /-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----/],
+    ["an AWS access key", /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/],
+    ["a GitHub token", /\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})\b/],
+    ["a Slack token", /\bxox[abprs]-[A-Za-z0-9-]{10,}/],
+    ["a Stripe secret key", /\b[sr]k_live_[A-Za-z0-9]{16,}/],
+    ["a Google API key", /\bAIza[0-9A-Za-z_-]{35}\b/],
+    ["an OpenAI-style API key", /\bsk-(?:proj-)?[A-Za-z0-9_-]{32,}/],
+    ["a JSON Web Token", /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/],
+    ["a connection string with a password", /\b[a-z][a-z0-9+.-]*:\/\/[^\s:/@]+:[^\s@/]+@[^\s/]+/i],
+    ["a password, secret or token value", /(?:^|[\s"'{,])["']?[\w.-]*(?:pass(?:word|wd)?|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|client[_-]?secret|auth)[\w.-]*["']?[ \t]*(?::|=(?!=))[ \t]*["']?(?!["']?[ \t]*(?:$|,|\}|null\b|none\b|false\b|true\b|<|\$\{|\{\{|changeme\b|your[_-]|xxx+|\*{3,}))[^\s"',]{4,}/im]
+  ]
+
+  function findSecrets(text, language) {
+    const reasons = []
+    const sample = String(text || "").slice(0, 200000)
+    if (language === "env" || detect(sample.slice(0, 5000)) === "env") reasons.push("a .env file")
+    SECRET_PATTERNS.forEach(([label, re]) => {
+      if (re.test(sample) && reasons.indexOf(label) < 0) reasons.push(label)
+    })
+    return reasons
+  }
+
+  window.MSTLang = { detect, findSecrets, EXTENSIONS }
 
   // ===== highlight.js grammars =====
   if (window.hljs && typeof window.hljs.registerLanguage === "function") {

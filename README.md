@@ -36,6 +36,7 @@ MST Bin is a modern, feature-rich pastebin clone that allows users to share text
 - **Prefix search** — search icon in the navbar (editor and viewer) lists live pastes whose ID starts with `<prefix>_` (case-insensitive, newest 50): ID, title, description, language, created date, views, expiry and lock/view-once/encryption badges. Click a result to open it. Paste content is never returned, and searching does not count a view
 - **Title & description** — title up to 40 chars; optional multi-line description up to 100 chars (textarea below language)
 - **Password-protected pastes** — lock pastes with a password, viewer must enter password via glassmorphism modal
+- **Secret warning** — when you save without a password and the content looks like credentials (a `.env` file, `password=`/`token:`/`api_key=` values, private keys, AWS/GitHub/Slack/Stripe/Google/OpenAI-style keys, JWTs, connection strings with a password), a dialog lists what it found (never the values) and offers **Lock with password** (opens the lock field) or **Save without password**. It is a suggestion only; detection is a browser-side heuristic and can miss things or flag harmless text
 - **Auto-delete** — set expiry in seconds to months, lazy deletion on access
 - **View-once pastes** — paste auto-deletes after first view, "VIEW ONCE" warning shown; the creator's redirect after saving is not counted as a view
 - **Delete after N views** — set a max view count, paste auto-deletes after N views
