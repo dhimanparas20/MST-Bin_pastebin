@@ -55,11 +55,11 @@
     if (sections) {
       const colonLines = content.filter((l) => !isSection(l) && !kvEq(l) && kvColon(l)).length
       const covered = (sections + kvLines.length + colonLines) / content.length
-      if (covered >= 0.8) return tomlRatio >= 0.6 && !colonLines ? "toml" : "ini"
+      if (covered >= 0.8) return tomlRatio === 1 && !colonLines ? "toml" : "ini"
       return null
     }
 
-    if (kvLines.length / content.length >= 0.8 && tomlRatio >= 0.6) return "toml"
+    if (kvLines.length / content.length >= 0.8 && tomlRatio === 1) return "toml"
     return null
   }
 
