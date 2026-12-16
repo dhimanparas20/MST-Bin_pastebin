@@ -76,7 +76,11 @@ document.addEventListener("DOMContentLoaded", () => {
     lua: "text/x-lua",
     perl: "text/x-perl",
     dockerfile: "text/x-dockerfile",
-    nginx: "text/x-nginx-conf"
+    nginx: "text/x-nginx-conf",
+    ini: "text/x-ini",
+    toml: "text/x-toml",
+    env: "text/x-dotenv",
+    log: "text/x-log"
   }
 
   const DYNAMIC_MODES = {
@@ -89,7 +93,9 @@ document.addEventListener("DOMContentLoaded", () => {
     lua: "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/lua/lua.min.js",
     perl: "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/perl/perl.min.js",
     dockerfile: "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/dockerfile/dockerfile.min.js",
-    nginx: "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/nginx/nginx.min.js"
+    nginx: "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/nginx/nginx.min.js",
+    ini: "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/properties/properties.min.js",
+    toml: "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/toml/toml.min.js"
   }
 
   const HLJS_ALIAS_MAP = {
@@ -115,19 +121,32 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  const isLightTheme = () => document.documentElement.getAttribute("data-theme") === "light"
+  const editorTheme = () => (isLightTheme() ? "default" : "monokai")
+
   const editor = CodeMirror.fromTextArea(pasteArea, {
-    lineNumbers: true, theme: "monokai", mode: null,
+    lineNumbers: true, theme: editorTheme(), mode: null,
     lineWrapping: wordWrap.checked, viewportMargin: 100,
     tabSize: 4, indentUnit: 4, indentWithTabs: false, autofocus: true,
     smartIndent: true, matchBrackets: true,
     gutters: ["CodeMirror-linenumbers", "CodeMirror-foldgutter"],
     foldGutter: { rangeFinder: foldRange },
+    foldOptions: { rangeFinder: foldRange },
     hintOptions: { completeSingle: false },
-    extraKeys: {
+    // normalizeKeyMap is required for the two-stroke Ctrl-K chords below.
+    extraKeys: CodeMirror.normalizeKeyMap({
       "Ctrl-Space": "autocomplete", "Cmd-Space": "autocomplete",
       "Shift-Ctrl-K": "deleteLine", "Shift-Cmd-K": "deleteLine",
-      "Ctrl-/": "toggleComment", "Cmd-/": "toggleComment"
-    }
+      "Ctrl-/": "toggleComment", "Cmd-/": "toggleComment",
+      "Ctrl-K Ctrl-0": "foldAll", "Cmd-K Cmd-0": "foldAll",
+      "Ctrl-K Ctrl-J": "unfoldAll", "Cmd-K Cmd-J": "unfoldAll"
+    })
+  })
+
+  document.addEventListener("mstbin:themechange", () => editor.setOption("theme", editorTheme()))
+  document.addEventListener("mstbin:action", (e) => {
+    if (e.detail === "fold-all") editor.execCommand("foldAll")
+    else if (e.detail === "unfold-all") editor.execCommand("unfoldAll")
   })
 
   wordWrap.addEventListener("change", () => {
@@ -162,6 +181,9 @@ document.addEventListener("DOMContentLoaded", () => {
   function detectLanguage(code) {
     if (!code || !code.trim()) return null
     const sample = code.substring(0, 5000)
+    // .env / INI / TOML / logs: highlight.js does not tell these apart reliably.
+    const extra = window.MSTLang ? window.MSTLang.detect(sample) : null
+    if (extra) return extra
     if (markdownSignals(sample) >= 3) return "markdown"
     const result = hljs.highlightAuto(sample)
     if (result.relevance >= 3 && result.language) {
@@ -254,15 +276,180 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   })
 
-  autoDetectAndSwitch()
+  // ===== FILE TABS (multi-file pastes) =====
+  // Each tab owns a CodeMirror.Doc; the editor swaps docs on tab change. The globals
+  // currentLanguage / effectiveLanguage always describe the active tab.
+  const MAX_FILES = 10
+  const fileTabsEl = document.getElementById("fileTabs")
+  const EXTENSIONS = (window.MSTLang && window.MSTLang.EXTENSIONS) || {}
+  const tabs = []
+  let activeTab = null
+  let renamingTab = null
 
-  // Read by bin-tools.js (download + markdown preview).
+  const validChoice = (choice) => (choice === "auto" || MODE_MAP.hasOwnProperty(choice) ? choice : "auto")
+  const cleanFileName = (name) => String(name || "").replace(/[^\w.\-+@() ]/g, "").trim().slice(0, 60)
+  const tabChoice = (tab) => (tab === activeTab ? currentLanguage : tab.choice)
+  const tabEffective = (tab) => (tab === activeTab ? effectiveLanguage : tab.effective)
+
+  function tabDisplayName(tab) {
+    if (tab.name) return tab.name
+    const lang = tabEffective(tab)
+    if (lang === "dockerfile") return "Dockerfile"
+    const ext = EXTENSIONS[lang]
+    return `file${tabs.indexOf(tab) + 1}${ext ? "." + ext : ".txt"}`
+  }
+
+  function resolveTabLanguage(tab) {
+    const choice = tabChoice(tab)
+    return choice === "auto" ? (detectLanguage(tab.doc.getValue()) || "plaintext") : choice
+  }
+
+  function newTab(text, choice, name, doc) {
+    const tab = { name: cleanFileName(name), choice: validChoice(choice), effective: "plaintext", doc: doc || CodeMirror.Doc(text || "", null) }
+    tab.effective = tab.choice === "auto" ? (detectLanguage(tab.doc.getValue()) || "plaintext") : tab.choice
+    return tab
+  }
+
+  function switchTab(tab) {
+    if (!tab || tab === activeTab) return
+    if (activeTab) {
+      activeTab.choice = currentLanguage
+      activeTab.effective = effectiveLanguage
+    }
+    clearTimeout(pasteDetectTimer)
+    activeTab = tab
+    editor.swapDoc(tab.doc)
+    currentLanguage = tab.choice
+    languageSelect.value = currentLanguage
+    // Drop pending mode downloads for the previous doc and re-apply this doc's mode.
+    activeLanguage = null
+    modeRequestId++
+    if (currentLanguage === "auto") autoDetectAndSwitch()
+    else setEditorMode(currentLanguage)
+    renderTabs()
+    editor.focus()
+  }
+
+  function addTab(text, choice, name) {
+    if (tabs.length >= MAX_FILES) { alert(`A paste can have at most ${MAX_FILES} files.`); return null }
+    const tab = newTab(text, choice, name)
+    tabs.push(tab)
+    return tab
+  }
+
+  function closeTab(tab) {
+    if (tabs.length < 2) return
+    const text = tab.doc.getValue()
+    if (text.trim() && !confirm(`Remove "${tabDisplayName(tab)}" and its content?`)) return
+    const index = tabs.indexOf(tab)
+    tabs.splice(index, 1)
+    if (tab === activeTab) {
+      activeTab = null
+      switchTab(tabs[Math.min(index, tabs.length - 1)])
+    } else {
+      renderTabs()
+    }
+    scheduleDraft()
+  }
+
+  function startRename(tab, label) {
+    renamingTab = tab
+    const input = document.createElement("input")
+    input.type = "text"
+    input.maxLength = 60
+    input.className = "file-tab-rename"
+    input.value = tab.name || tabDisplayName(tab)
+    input.setAttribute("aria-label", "File name")
+    label.replaceWith(input)
+    input.focus()
+    input.select()
+    let done = false
+    const finish = (commit) => {
+      if (done) return
+      done = true
+      if (commit) tab.name = cleanFileName(input.value)
+      renamingTab = null
+      renderTabs()
+      scheduleDraft()
+      editor.focus()
+    }
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); finish(true) }
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); finish(false) }
+    })
+    input.addEventListener("blur", () => finish(true))
+  }
+
+  function renderTabs() {
+    if (!fileTabsEl || renamingTab) return
+    fileTabsEl.textContent = ""
+    const multi = tabs.length > 1
+    fileTabsEl.classList.toggle("is-multi", multi)
+    if (multi) {
+      tabs.forEach((tab) => {
+        const chip = document.createElement("div")
+        chip.className = "file-tab" + (tab === activeTab ? " is-active" : "")
+        const label = document.createElement("button")
+        label.type = "button"
+        label.className = "file-tab-label"
+        label.setAttribute("role", "tab")
+        label.setAttribute("aria-selected", tab === activeTab ? "true" : "false")
+        label.title = "Click to open, double-click to rename"
+        label.textContent = tabDisplayName(tab)
+        label.addEventListener("click", () => switchTab(tab))
+        label.addEventListener("dblclick", () => startRename(tab, label))
+        chip.appendChild(label)
+        const close = document.createElement("button")
+        close.type = "button"
+        close.className = "file-tab-close"
+        close.title = "Remove file"
+        close.setAttribute("aria-label", `Remove ${tabDisplayName(tab)}`)
+        close.textContent = "\u00D7"
+        close.addEventListener("click", () => closeTab(tab))
+        chip.appendChild(close)
+        fileTabsEl.appendChild(chip)
+      })
+    }
+    const add = document.createElement("button")
+    add.type = "button"
+    add.className = "file-tab-add"
+    add.textContent = multi ? "+" : "+ Add file"
+    add.title = `Add another file to this paste (max ${MAX_FILES})`
+    add.setAttribute("aria-label", "Add file")
+    add.disabled = tabs.length >= MAX_FILES
+    add.addEventListener("click", () => {
+      const tab = addTab("", "auto", "")
+      if (tab) { switchTab(tab); scheduleDraft() }
+    })
+    fileTabsEl.appendChild(add)
+  }
+
+  // Replace all tabs, e.g. from a restored draft or "Edit as new".
+  function loadTabs(items, activeIndex) {
+    const list = (items || []).filter((it) => it && typeof it.text === "string").slice(0, MAX_FILES)
+    if (!list.length) return false
+    tabs.length = 0
+    activeTab = null
+    list.forEach((it) => tabs.push(newTab(it.text, it.choice, it.name)))
+    switchTab(tabs[activeIndex >= 0 && activeIndex < tabs.length ? activeIndex : 0])
+    return true
+  }
+
+  tabs.push(newTab("", "auto", "", editor.getDoc()))
+  activeTab = tabs[0]
+  document.addEventListener("mstbin:languagechange", renderTabs)
+
+  autoDetectAndSwitch()
+  renderTabs()
+
+  // Read by bin-tools.js (download + markdown preview) and extras.js (compare).
   window.MSTBinContext = {
     ready: () => true,
     getText: () => editor.getValue(),
     getLanguage: () => effectiveLanguage,
     resolveLanguage: () => (currentLanguage === "auto" ? (detectLanguage(editor.getValue()) || "plaintext") : currentLanguage),
     getTitle: () => (document.getElementById("pasteHeading").value || "").trim(),
+    getFileName: () => (tabs.length > 1 ? tabDisplayName(activeTab) : ""),
     getKey: () => ""
   }
 
@@ -453,7 +640,8 @@ document.addEventListener("DOMContentLoaded", () => {
     let customKey = customKeyInput.value.trim()
     const prefix = normalizePrefix(keyPrefixInput.value)
 
-    if (!data.trim()) { alert("Please enter some text before saving."); return }
+    const multi = tabs.length > 1
+    if (!multi && !data.trim()) { alert("Please enter some text before saving."); return }
     if (!heading) heading = "My Paste"
 
     if (customKey) {
@@ -466,7 +654,19 @@ document.addEventListener("DOMContentLoaded", () => {
     let lang = currentLanguage
     if (lang === "auto") { const detected = detectLanguage(data); lang = detected || "plaintext" }
 
-    const body = { data, heading, language: lang }
+    let body
+    if (multi) {
+      const files = tabs.map((tab) => ({ name: tabDisplayName(tab), language: resolveTabLanguage(tab), data: tab.doc.getValue() }))
+      const empty = files.findIndex((f) => !f.data.trim())
+      if (empty >= 0) {
+        alert(`"${files[empty].name}" is empty. Add some text or remove that file.`)
+        switchTab(tabs[empty])
+        return
+      }
+      body = { files, heading, language: files[0].language }
+    } else {
+      body = { data, heading, language: lang }
+    }
     if (customKey) body.custom_key = customKey
     if (prefix) body.prefix = prefix
     if (description) body.description = description
@@ -509,6 +709,9 @@ document.addEventListener("DOMContentLoaded", () => {
       .then((response) => response.json())
       .then((result) => {
         if (result.url) {
+          const savedKey = decodeURIComponent(result.url.split("/").pop() || "")
+          if (window.MSTRecent) window.MSTRecent.add({ key: savedKey, heading, language: body.language, files: tabs.length, created: true })
+          clearDraft()
           // The server remembers this browser created the paste, so the
           // redirect does not count as a view.
           window.location.href = result.url
@@ -608,6 +811,149 @@ document.addEventListener("DOMContentLoaded", () => {
       doc.setSelection({ line: 0, ch: 0 }, { line: doc.lastLine(), ch: doc.getLine(doc.lastLine()).length })
     }
   })
+
+  // ===== DRAFT AUTOSAVE =====
+  // One unsaved draft per browser (localStorage). Passwords are never stored.
+  const DRAFT_KEY = "mstbin:draft"
+  const FORK_KEY = "mstbin:fork"
+  const draftBanner = document.getElementById("draftBanner")
+  const headingInput = document.getElementById("pasteHeading")
+  const descriptionInput = document.getElementById("pasteDescription")
+  let draftTimer = null
+  let draftSuspended = false
+
+  function collectDraft() {
+    return {
+      v: 1,
+      at: Date.now(),
+      heading: headingInput.value,
+      description: descriptionInput ? descriptionInput.value : "",
+      customKey: customKeyInput.value,
+      prefix: keyPrefixInput.value,
+      active: tabs.indexOf(activeTab),
+      tabs: tabs.map((tab) => ({ name: tab.name, choice: tabChoice(tab), text: tab.doc.getValue() }))
+    }
+  }
+  const draftHasContent = (d) => !!(d && Array.isArray(d.tabs) && d.tabs.some((t) => t && typeof t.text === "string" && t.text.trim()))
+
+  function readDraft() {
+    try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || "null") } catch (e) { return null }
+  }
+  function saveDraftNow() {
+    if (draftSuspended || isSaving) return
+    const draft = collectDraft()
+    try {
+      if (draftHasContent(draft)) localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
+      else localStorage.removeItem(DRAFT_KEY)
+    } catch (e) { /* storage full or blocked */ }
+  }
+  function scheduleDraft() {
+    clearTimeout(draftTimer)
+    draftTimer = setTimeout(saveDraftNow, 700)
+  }
+  function clearDraft() {
+    clearTimeout(draftTimer)
+    try { localStorage.removeItem(DRAFT_KEY) } catch (e) { /* ignore */ }
+  }
+
+  editor.on("change", scheduleDraft)
+  ;[headingInput, descriptionInput, customKeyInput, keyPrefixInput].forEach((el) => {
+    if (el) el.addEventListener("input", scheduleDraft)
+  })
+  window.addEventListener("pagehide", saveDraftNow)
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveDraftNow() })
+
+  function timeAgo(ms) {
+    const mins = Math.round((Date.now() - ms) / 60000)
+    if (mins < 1) return "just now"
+    if (mins < 60) return `${mins} min ago`
+    const hours = Math.round(mins / 60)
+    if (hours < 24) return `${hours} h ago`
+    return new Date(ms).toLocaleString()
+  }
+
+  function showBanner(message, actions) {
+    if (!draftBanner) return
+    draftBanner.textContent = ""
+    const text = document.createElement("span")
+    text.className = "draft-banner-text"
+    text.textContent = message
+    draftBanner.appendChild(text)
+    actions.forEach(([label, primary, handler]) => {
+      const btn = document.createElement("button")
+      btn.type = "button"
+      btn.className = primary ? "draft-btn draft-btn-primary" : "draft-btn"
+      btn.textContent = label
+      btn.addEventListener("click", handler)
+      draftBanner.appendChild(btn)
+    })
+    draftBanner.classList.remove("hidden")
+  }
+  const hideBanner = () => { if (draftBanner) draftBanner.classList.add("hidden") }
+
+  function applyFields(fields) {
+    headingInput.value = String(fields.heading || "").slice(0, 40)
+    if (descriptionInput) descriptionInput.value = String(fields.description || "").slice(0, 100)
+    if (typeof fields.customKey === "string") customKeyInput.value = fields.customKey.slice(0, 40)
+    if (typeof fields.prefix === "string") keyPrefixInput.value = fields.prefix.slice(0, 15)
+    updateKeyPreview()
+  }
+
+  function offerDraft(draft) {
+    draftSuspended = true
+    const files = draft.tabs.filter((t) => t && typeof t.text === "string")
+    const lines = files.reduce((n, t) => n + t.text.split("\n").length, 0)
+    const what = files.length > 1 ? `${files.length} files, ${lines} lines` : `${lines} line${lines === 1 ? "" : "s"}`
+    showBanner(`Unsaved draft from ${timeAgo(draft.at || Date.now())} (${what}).`, [
+      ["Restore", true, () => {
+        const typed = tabs.some((t) => t.doc.getValue().trim())
+        if (typed && !confirm("Replace what you have typed with the draft?")) return
+        applyFields(draft)
+        loadTabs(files, draft.active)
+        hideBanner()
+        draftSuspended = false
+        saveDraftNow()
+      }],
+      ["Discard", false, () => {
+        hideBanner()
+        draftSuspended = false
+        clearDraft()
+        saveDraftNow()
+        editor.focus()
+      }]
+    ])
+  }
+
+  // ===== EDIT AS NEW (fork from the viewer) =====
+  function readFork() {
+    try {
+      const raw = localStorage.getItem(FORK_KEY)
+      localStorage.removeItem(FORK_KEY)
+      const fork = raw ? JSON.parse(raw) : null
+      if (!fork || !Array.isArray(fork.files) || !fork.files.length) return null
+      if (Date.now() - (fork.at || 0) > 10 * 60 * 1000) return null
+      return fork
+    } catch (e) { return null }
+  }
+
+  const fork = readFork()
+  if (fork) {
+    applyFields({ heading: fork.heading, description: fork.description })
+    const multiFork = fork.files.length > 1
+    loadTabs(fork.files.map((f) => ({
+      name: multiFork ? f.name : "",
+      choice: f.language && f.language !== "plaintext" ? f.language : "auto",
+      text: String(f.data || "")
+    })), 0)
+    showBanner(`Editing a copy of ${fork.key || "a paste"}. Saving creates a new paste; the original is unchanged.`, [
+      ["OK", true, hideBanner]
+    ])
+    setTimeout(hideBanner, 8000)
+    scheduleDraft()
+  } else {
+    const draft = readDraft()
+    if (draftHasContent(draft)) offerDraft(draft)
+  }
 
   // ===== MARGIN UPDATE =====
   function updateMainPadding() {

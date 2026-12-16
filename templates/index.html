@@ -13,6 +13,10 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/monokai.min.css">
     <link rel="stylesheet" href="{{ static_base_url }}/css/styles.css">
     <link rel="icon" type="image/png" href="{{ static_base_url }}/img/favicon.ico">
+    <script>
+        // Apply the saved theme before first paint (extras.js owns the toggle).
+        try { if (localStorage.getItem('mstbin:theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}
+    </script>
 </head>
 <body class="editor-page text-white flex flex-col min-h-screen">
     <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -73,6 +77,10 @@
                         <option value="perl">Perl</option>
                         <option value="dockerfile">Dockerfile</option>
                         <option value="nginx">Nginx</option>
+                        <option value="ini">INI</option>
+                        <option value="toml">TOML</option>
+                        <option value="env">.env</option>
+                        <option value="log">Log</option>
                     </select>
                     <p id="languageStatus" class="text-xs text-gray-300 mt-2" role="status">Auto-detecting as you type</p>
                     <p id="editorHelp" class="text-xs text-gray-400 mt-1">Live syntax colors &amp; smart indentation. Ctrl+Space for suggestions; Enter/Tab to accept, Esc to dismiss.</p>
@@ -230,12 +238,24 @@
             </svg>
         </a>
 
-        <!-- About button -->
-        <button id="aboutBtn" title="About MST Bin" class="text-gray-400 hover:text-white focus:outline-none flex-shrink-0">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-        </button>
+        <!-- More menu (extras.js): fold, recent, compare, theme, about -->
+        <div class="more-menu-wrap flex-shrink-0">
+            <button id="moreMenuBtn" type="button" title="More" aria-label="More options" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu" class="text-gray-400 hover:text-white focus:outline-none flex items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5h.01M12 12h.01M12 19h.01" />
+                </svg>
+            </button>
+            <div id="moreMenu" class="more-menu hidden" role="menu" aria-label="More options">
+                <button type="button" role="menuitem" data-action="fold-all"><span>Fold all</span><kbd>Ctrl+K Ctrl+0</kbd></button>
+                <button type="button" role="menuitem" data-action="unfold-all"><span>Unfold all</span><kbd>Ctrl+K Ctrl+J</kbd></button>
+                <hr>
+                <button type="button" role="menuitem" data-action="recent"><span>Recent pastes</span></button>
+                <button type="button" role="menuitem" data-action="compare"><span>Compare with a paste</span></button>
+                <hr>
+                <button type="button" role="menuitem" data-action="theme"><span id="themeMenuLabel">Light theme</span></button>
+                <button type="button" role="menuitem" data-action="about" id="aboutBtn"><span>About &amp; shortcuts</span></button>
+            </div>
+        </div>
 
         <!-- Hamburger (right side) -->
         <button id="hamburgerBtn" class="p-1 text-white hover:text-white focus:outline-none flex-shrink-0" title="Menu">
@@ -281,6 +301,14 @@
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-blue-300 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
                     <span><strong>Download &amp; Markdown preview</strong> &mdash; Save any paste as a file with the right extension. Markdown pastes can be previewed rendered and exported as PDF.</span>
                 </li>
+                <li class="flex items-start gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-green-300 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                    <span><strong>Multiple files</strong> &mdash; Add up to 10 files to one paste with <em>+ Add file</em>; each tab keeps its own name and language.</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-yellow-300 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                    <span><strong>Drafts, recent pastes, compare</strong> &mdash; Unsaved work is kept in this browser and offered back next time. The <em>More</em> menu lists your recent pastes, compares with another paste, and switches light/dark theme.</span>
+                </li>
             </ul>
             <div class="text-left mb-4">
                 <p class="text-gray-400 text-xs font-semibold uppercase tracking-wide mb-2">Keyboard shortcuts</p>
@@ -290,6 +318,8 @@
                     <li><kbd class="kbd-hint">Ctrl</kbd>+<kbd class="kbd-hint">Shift</kbd>+<kbd class="kbd-hint">K</kbd> Delete current line</li>
                     <li><kbd class="kbd-hint">Ctrl</kbd>+<kbd class="kbd-hint">/</kbd> Toggle comment (current / selected lines)</li>
                     <li><kbd class="kbd-hint">Ctrl</kbd>+<kbd class="kbd-hint">Shift</kbd>+<kbd class="kbd-hint">/</kbd> Open this info card</li>
+                    <li><kbd class="kbd-hint">Ctrl</kbd>+<kbd class="kbd-hint">F</kbd> Find in the whole paste</li>
+                    <li><kbd class="kbd-hint">Ctrl</kbd>+<kbd class="kbd-hint">K</kbd> <kbd class="kbd-hint">Ctrl</kbd>+<kbd class="kbd-hint">0</kbd> / <kbd class="kbd-hint">J</kbd> Fold all / unfold all</li>
                     <li><kbd class="kbd-hint">Esc</kbd> Close modal / sidebar</li>
                     <li><kbd class="kbd-hint">/</kbd> Focus paste ID (viewer)</li>
                     <li><kbd class="kbd-hint">Ctrl</kbd>+<kbd class="kbd-hint">Shift</kbd>+<kbd class="kbd-hint">C</kbd> Copy paste content (viewer)</li>
@@ -302,11 +332,14 @@
 
     <!-- Main Editor -->
     <main id="mainContent" class="flex-grow w-full overflow-hidden">
+        <div id="fileTabs" class="file-tabs" role="tablist" aria-label="Files in this paste"></div>
         <div class="flex h-full w-full" id="editorContainer">
             <div id="lineNumbers" class="text-gray-500 select-none font-mono"></div>
             <textarea id="pasteArea" class="flex-grow text-white resize-none outline-none font-mono" wrap="off"></textarea>
         </div>
     </main>
+
+    <div id="draftBanner" class="draft-banner hidden" role="status" aria-live="polite"></div>
 
     <footer class="glassmorphism py-2 sm:py-4 text-xs sm:text-sm w-full flex-shrink-0">
         <div class="text-center w-full px-2 sm:px-6">
@@ -349,8 +382,10 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/xml-hint.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/html-hint.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="{{ static_base_url }}/js/lang-extra.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+    <script src="{{ static_base_url }}/js/extras.js"></script>
     <script src="{{ static_base_url }}/js/script.js"></script>
     <script src="{{ static_base_url }}/js/prefix-search.js"></script>
     <script src="{{ static_base_url }}/js/bin-tools.js"></script>

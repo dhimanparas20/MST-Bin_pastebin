@@ -16,6 +16,20 @@
     return -1 // blank line
   }
 
+  // INI/TOML section header at column 0: "[name]" or "[[name]]".
+  const SECTION = /^\[{1,2}[A-Za-z0-9_.\-" ]+\]{1,2}\s*$/
+
+  // A section folds until the last non-blank line before the next header.
+  function sectionEnd(lineAt, count, i) {
+    let last = null
+    for (let k = i + 1; k < count; k++) {
+      const text = lineAt(k)
+      if (SECTION.test(text)) break
+      if (text.trim()) last = k
+    }
+    return last
+  }
+
   // lineAt(k) returns the text of line k. Returns the last line index hidden
   // when folding line i, or null when line i is not foldable.
   function endFor(lineAt, count, i) {
@@ -23,7 +37,9 @@
     if (base < 0) return null
     let k = i + 1
     while (k < count && indentOf(lineAt(k)) < 0) k++
-    if (k >= count || indentOf(lineAt(k)) <= base) return null
+    if (k >= count || indentOf(lineAt(k)) <= base) {
+      return base === 0 && SECTION.test(lineAt(i)) ? sectionEnd(lineAt, count, i) : null
+    }
     let last = k
     for (k = k + 1; k < count; k++) {
       const ind = indentOf(lineAt(k))

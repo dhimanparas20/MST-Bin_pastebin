@@ -13,10 +13,11 @@ let currentPageKeys = [];
 
 // Initialize
 document.addEventListener('DOMContentLoaded', function() {
+    setupCharts();
     loadAnalytics();
+    loadTimeline();
     loadPastes();
     setupEventListeners();
-    setupCharts();
 });
 
 // Event Listeners
@@ -91,6 +92,55 @@ function setupEventListeners() {
     document.getElementById('selectAllPastes').addEventListener('change', function(e) {
         toggleSelectAll(e.target.checked);
     });
+
+    document.getElementById('timelineRange').addEventListener('change', loadTimeline);
+    document.getElementById('exportCsvBtn').addEventListener('click', () => exportCsv(false));
+    document.getElementById('exportCsvContentBtn').addEventListener('click', () => {
+        if (confirm('Include paste content in the CSV? Server-encrypted pastes are decrypted into the file; password-protected ones stay hidden. Handle the file carefully.')) {
+            exportCsv(true);
+        }
+    });
+}
+
+// CSV export: uses the current filters and sort, not the page.
+function exportCsv(withContent) {
+    const params = new URLSearchParams({
+        search: currentSearch,
+        sort_by: currentSortBy,
+        sort_order: currentSortOrder,
+        language: currentLanguage,
+        encrypted: currentEncryption
+    });
+    if (withContent) params.set('content', '1');
+    const link = document.createElement('a');
+    link.href = `/api/admin/export.csv?${params}`;
+    link.rel = 'noopener';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    showToast('Export started', withContent ? 'CSV with content is downloading.' : 'CSV is downloading.', 'success');
+}
+
+// Pastes created per day, bucketed in the browser's time zone.
+async function loadTimeline() {
+    const days = document.getElementById('timelineRange').value;
+    try {
+        const response = await fetch(`/api/admin/timeline?days=${encodeURIComponent(days)}&tz=${new Date().getTimezoneOffset()}`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        const labels = data.timeline.map(t => {
+            const d = new Date(`${t.date}T00:00:00`);
+            return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        });
+        timelineChart.data.labels = labels;
+        timelineChart.data.datasets[0].data = data.timeline.map(t => t.count);
+        timelineChart.data.datasets[1].data = data.timeline.map(t => t.views);
+        timelineChart.update();
+        document.getElementById('timelineTotal').textContent = `${formatNumber(data.total)} pastes`;
+    } catch (error) {
+        console.error('Failed to load timeline:', error);
+        document.getElementById('timelineTotal').textContent = 'could not load';
+    }
 }
 
 // Load Analytics
@@ -362,7 +412,7 @@ async function viewPaste(key) {
         document.getElementById('modalTitle').textContent = paste.heading || 'Paste Details';
         document.getElementById('modalKey').textContent = paste.key;
         document.getElementById('modalDescription').textContent = paste.description || '-';
-        document.getElementById('modalLanguage').textContent = paste.language;
+        document.getElementById('modalLanguage').textContent = paste.file_count ? `${paste.language} (${paste.file_count} files)` : paste.language;
         document.getElementById('modalViews').textContent = paste.open_count;
         document.getElementById('modalCreated').textContent = formatDate(paste.created_at);
         document.getElementById('modalIP').textContent = paste.ip_address || '-';
@@ -371,7 +421,9 @@ async function viewPaste(key) {
         document.getElementById('modalViewOnce').textContent = paste.view_once ? 'Yes' : 'No';
         document.getElementById('modalMaxViews').textContent = paste.max_views || 'Unlimited';
         document.getElementById('modalDataSize').textContent = formatBytes(paste.data_length);
-        document.getElementById('modalContent').textContent = paste.data || '[No content]';
+        document.getElementById('modalContent').textContent = paste.files
+            ? paste.files.map(f => `===== ${f.name} (${f.language}) =====\n${f.data}`).join('\n\n')
+            : (paste.data || '[No content]');
         document.getElementById('modalOpenLink').href = `/${paste.key}`;
 
         const modal = new bootstrap.Modal(document.getElementById('pasteModal'));
@@ -491,6 +543,7 @@ async function deleteExpired() {
 // Charts
 let languageChart = null;
 let encryptionChart = null;
+let timelineChart = null;
 
 function setupCharts() {
     const languageCtx = document.getElementById('languageChart').getContext('2d');
@@ -498,6 +551,44 @@ function setupCharts() {
 
     Chart.defaults.color = '#93c5fd';
     Chart.defaults.borderColor = 'rgba(59, 130, 246, 0.2)';
+
+    timelineChart = new Chart(document.getElementById('timelineChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Pastes created',
+                data: [],
+                borderColor: 'rgba(96, 165, 250, 1)',
+                backgroundColor: 'rgba(59, 130, 246, 0.18)',
+                fill: true,
+                tension: 0.3,
+                pointRadius: 2,
+                yAxisID: 'y'
+            }, {
+                label: 'Views on those pastes',
+                data: [],
+                borderColor: 'rgba(34, 197, 94, 0.9)',
+                backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                borderDash: [4, 4],
+                fill: false,
+                tension: 0.3,
+                pointRadius: 0,
+                yAxisID: 'y1'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { position: 'bottom', labels: { padding: 12 } } },
+            scales: {
+                y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: 'rgba(59, 130, 246, 0.1)' }, title: { display: true, text: 'Pastes' } },
+                y1: { beginAtZero: true, position: 'right', ticks: { precision: 0 }, grid: { display: false }, title: { display: true, text: 'Views' } },
+                x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } }
+            }
+        }
+    });
 
     languageChart = new Chart(languageCtx, {
         type: 'bar',

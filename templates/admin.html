@@ -162,6 +162,27 @@
             </div>
         </div>
 
+        <!-- Pastes over time -->
+        <div class="row g-3 mb-4">
+            <div class="col-12">
+                <div class="card admin-card">
+                    <div class="card-header admin-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <h6 class="mb-0"><i class="fas fa-chart-line me-2"></i>Pastes over time <span class="small text-purple-light ms-2" id="timelineTotal"></span></h6>
+                        <select class="form-select form-select-sm admin-input w-auto" id="timelineRange" aria-label="Time range">
+                            <option value="30" selected>Last 30 days</option>
+                            <option value="90">Last 90 days</option>
+                            <option value="365">Last 365 days</option>
+                        </select>
+                    </div>
+                    <div class="card-body">
+                        <div style="position:relative;height:240px;">
+                            <canvas id="timelineChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Charts Row -->
         <div class="row g-3 mb-4">
             <div class="col-12 col-lg-6">
@@ -191,6 +212,15 @@
             <div class="card-header admin-card-header d-flex justify-content-between align-items-center">
                 <h6 class="mb-0"><i class="fas fa-filter me-2"></i>Filters & Search</h6>
                 <div class="d-flex align-items-center gap-2">
+                    <div class="btn-group">
+                        <button class="btn btn-sm btn-outline-purple" id="exportCsvBtn" type="button" title="Download the pastes matching the current filters as CSV (metadata only)">
+                            <i class="fas fa-file-csv me-1"></i>Export CSV
+                        </button>
+                        <button class="btn btn-sm btn-outline-purple dropdown-toggle dropdown-toggle-split" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More export options"></button>
+                        <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark">
+                            <li><button class="dropdown-item" type="button" id="exportCsvContentBtn">Export with content (decrypted where possible)</button></li>
+                        </ul>
+                    </div>
                     <button class="btn btn-sm btn-outline-danger" id="deleteExpiredBtn" onclick="deleteExpired()" title="Delete all expired, viewed-once, and max-views pastes">
                         <i class="fas fa-broom me-1"></i>Clean Expired
                     </button>
@@ -232,6 +262,17 @@
                             <option value="markdown">Markdown</option>
                             <option value="php">PHP</option>
                             <option value="ruby">Ruby</option>
+                            <option value="csharp">C#</option>
+                            <option value="kotlin">Kotlin</option>
+                            <option value="swift">Swift</option>
+                            <option value="lua">Lua</option>
+                            <option value="perl">Perl</option>
+                            <option value="dockerfile">Dockerfile</option>
+                            <option value="nginx">Nginx</option>
+                            <option value="ini">INI</option>
+                            <option value="toml">TOML</option>
+                            <option value="env">.env</option>
+                            <option value="log">Log</option>
                         </select>
                     </div>
                     <div class="col-6 col-md-2">

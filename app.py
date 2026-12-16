@@ -1,8 +1,10 @@
 import base64
+import csv
 import gzip
 import hashlib
 import hmac
 import io
+import json
 import logging
 import os
 import random
@@ -10,13 +12,13 @@ import re
 import secrets
 import string
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from cryptography.fernet import Fernet
 from dotenv import load_dotenv
-from flask import Flask, request, render_template, make_response, session, redirect, url_for, jsonify
+from flask import Flask, Response, request, render_template, make_response, session, redirect, url_for, jsonify
 from flask_restful import Api, Resource
 from pymongo import MongoClient, ASCENDING, DESCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
@@ -40,7 +42,7 @@ ALLOWED_LANGUAGES = {
     'auto', 'plaintext', 'python', 'javascript', 'typescript', 'html', 'css',
     'json', 'bash', 'c', 'cpp', 'csharp', 'java', 'go', 'rust', 'sql',
     'yaml', 'xml', 'markdown', 'php', 'ruby', 'kotlin', 'swift', 'lua',
-    'perl', 'dockerfile', 'nginx'
+    'perl', 'dockerfile', 'nginx', 'ini', 'toml', 'env', 'log'
 }
 IP_REGEX = re.compile(r'^\d{1,3}(\.\d{1,3}){3}$|^[a-fA-F0-9:]+$')
 # Prefixes exclude "_" so the separator in "<prefix>_<id>" is unambiguous.
@@ -49,6 +51,10 @@ CUSTOM_KEY_REGEX = re.compile(r'^[a-zA-Z0-9_-]{4,40}$')
 # Longest stored key: 15-char prefix + "_" + 40-char custom key.
 STORED_KEY_REGEX = re.compile(r'^[a-zA-Z0-9_-]{1,56}$')
 PREFIX_SEARCH_LIMIT = 50
+# Multi-file pastes: up to MAX_FILES files whose combined content fits MAX_PASTE_SIZE.
+MAX_FILES = 10
+FILE_NAME_MAX = 60
+FILE_NAME_STRIP = re.compile(r'[^\w.\-+@() ]')
 
 app: Flask = None
 
@@ -260,6 +266,62 @@ def _consume_fresh_paste(key):
     return True
 
 
+def _clean_file_name(raw, index, seen):
+    name = FILE_NAME_STRIP.sub('', str(raw or '')).strip()[:FILE_NAME_MAX].strip() or f'file{index + 1}'
+    base, dot, ext = name.rpartition('.')
+    if not base:
+        base, dot, ext = name, '', ''
+    candidate, n = name, 2
+    while candidate.lower() in seen:
+        candidate = f'{base}-{n}{dot}{ext}'
+        n += 1
+    seen.add(candidate.lower())
+    return candidate
+
+
+def _parse_files(files_in):
+    """Validate the "files" list of a multi-file save. Returns (files, error)."""
+    if not isinstance(files_in, list) or not files_in:
+        return None, 'files must be a non-empty list'
+    if len(files_in) > MAX_FILES:
+        return None, f'A paste can have at most {MAX_FILES} files'
+    files, seen = [], set()
+    for i, f in enumerate(files_in):
+        if not isinstance(f, dict):
+            return None, 'Each file must be an object'
+        content = f.get('data', '')
+        if not isinstance(content, str) or not content.strip():
+            return None, f'File {i + 1} is empty'
+        lang = str(f.get('language') or 'plaintext').strip()
+        if lang not in ALLOWED_LANGUAGES or lang == 'auto':
+            lang = 'plaintext'
+        files.append({'name': _clean_file_name(f.get('name'), i, seen), 'language': lang, 'data': content})
+    return files, None
+
+
+def _paste_files(paste, plaintext):
+    """Files of a multi-file paste from its decrypted data, or None for a single-file paste."""
+    if not paste.get('multi_file'):
+        return None
+    try:
+        raw = json.loads(plaintext)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(raw, list):
+        return None
+    files = []
+    for f in raw:
+        if not isinstance(f, dict):
+            continue
+        lang = f.get('language', 'plaintext')
+        files.append({
+            'name': str(f.get('name', 'file')),
+            'language': lang if lang in ALLOWED_LANGUAGES else 'plaintext',
+            'data': str(f.get('data', '')),
+        })
+    return files or None
+
+
 def _delete_expired_pastes():
     """Delete pastes past their expiry time, consumed view-once pastes and pastes at their view limit."""
     now = int(time.time())
@@ -292,6 +354,7 @@ def _render_paste_page(**kwargs):
         'password_protected': False,
         'created_at': None,
         'encrypted_with': None,
+        'files': None,
     }
     defaults.update(kwargs)
     return make_response(render_template('paste.html', **defaults))
@@ -315,10 +378,27 @@ class SavePaste(Resource):
         max_views = json_data.get("max_views")
         user_ip = _get_user_ip()
 
+        files = None
+        if json_data.get('files') is not None:
+            files, files_error = _parse_files(json_data.get('files'))
+            if files_error:
+                return {'error': files_error}, 400
+            total = sum(len(f['data']) for f in files)
+            if total > MAX_PASTE_SIZE:
+                return {'error': f'Paste exceeds maximum size of {MAX_PASTE_SIZE} characters (all files combined)'}, 400
+            language = files[0]['language']
+            if len(files) == 1:
+                data = files[0]['data']
+                files = None
+            else:
+                data = json.dumps(files)
+        elif not isinstance(data, str):
+            return {"error": "No data provided"}, 400
+
         if not data:
             return {"error": "No data provided"}, 400
 
-        if len(data) > MAX_PASTE_SIZE:
+        if not files and len(data) > MAX_PASTE_SIZE:
             return {"error": f"Paste exceeds maximum size of {MAX_PASTE_SIZE} characters"}, 400
 
         if password:
@@ -357,6 +437,9 @@ class SavePaste(Resource):
         }
         if description:
             paste['description'] = description
+        if files:
+            paste['multi_file'] = True
+            paste['file_count'] = len(files)
         if password:
             paste['password_hash'] = generate_password_hash(password)
             paste['encrypted_with'] = 'password'
@@ -468,7 +551,23 @@ class GetPaste(Resource):
             except Exception:
                 paste_data = '[Decryption failed]'
 
-        return _render_paste_page(paste=paste_data, password_required=False, **meta)
+        files = _paste_files(paste, paste_data)
+        if files:
+            paste_data = files[0]['data']
+            meta['language'] = files[0]['language']
+        return _render_paste_page(paste=paste_data, password_required=False, files=files, **meta)
+
+
+def _access_payload(paste, paste_data):
+    files = _paste_files(paste, paste_data)
+    return {
+        "ok": True,
+        "paste": files[0]['data'] if files else paste_data,
+        "files": files,
+        "heading": paste.get("heading", "My Paste"),
+        "description": paste.get("description", ""),
+        "language": files[0]['language'] if files else paste.get("language", "plaintext"),
+    }
 
 
 class AccessPaste(Resource):
@@ -498,13 +597,7 @@ class AccessPaste(Resource):
                     paste_data = _decrypt(paste_data, SERVER_FERNET)
                 except Exception:
                     paste_data = '[Decryption failed]'
-            return {
-                "ok": True,
-                "paste": paste_data,
-                "heading": paste.get("heading", "My Paste"),
-                "description": paste.get("description", ""),
-                "language": paste.get("language", "plaintext"),
-            }
+            return _access_payload(paste, paste_data)
 
         json_data = request.get_json(silent=True) or {}
         password = (json_data.get("password", "") or "").strip()
@@ -518,13 +611,7 @@ class AccessPaste(Resource):
                 paste_data = _decrypt(paste_data, _password_fernet(password))
             except Exception:
                 paste_data = '[Decryption failed]'
-        return {
-            "ok": True,
-            "paste": paste_data,
-            "heading": paste.get("heading", "My Paste"),
-            "description": paste.get("description", ""),
-            "language": paste.get("language", "plaintext"),
-        }
+        return _access_payload(paste, paste_data)
 
 
 class Index(Resource):
@@ -584,6 +671,7 @@ def api_search_prefix():
             'view_once': bool(p.get('view_once')),
             'password_protected': p.get('encrypted_with') == 'password',
             'encrypted_with': p.get('encrypted_with'),
+            'file_count': p.get('file_count'),
         })
 
     return jsonify({
@@ -641,18 +729,15 @@ def admin_dashboard():
     return make_response(render_template('admin.html', username=session.get('admin_username', 'admin')))
 
 
-@app.route('/api/admin/pastes')
-@admin_required
-def api_admin_pastes():
-    page = max(1, request.args.get('page', 1, type=int))
-    per_page = max(1, min(request.args.get('per_page', 20, type=int), 100))
+def _admin_query_from_args():
+    """Mongo query plus (sort field, direction) from the admin list/export query string."""
     search = (request.args.get('search', '') or '').strip()
     sort_by = request.args.get('sort_by', 'created_at')
     sort_order = request.args.get('sort_order', 'desc')
     language_filter = (request.args.get('language', '') or '').strip()
     encrypted_filter = (request.args.get('encrypted', '') or '').strip()
 
-    query = {}
+    query = {'_temp': {'$exists': False}}
 
     if search:
         safe_search = re.escape(search)
@@ -672,12 +757,20 @@ def api_admin_pastes():
     elif encrypted_filter == 'none':
         query['encrypted_with'] = {'$exists': False}
 
-    total = pastes_collection.count_documents(query)
-
     valid_sort_fields = {'created_at', 'open_count', 'key', 'heading', 'language'}
     if sort_by not in valid_sort_fields:
         sort_by = 'created_at'
     sort_direction = -1 if sort_order == 'desc' else 1
+    return query, sort_by, sort_direction
+
+
+@app.route('/api/admin/pastes')
+@admin_required
+def api_admin_pastes():
+    page = max(1, request.args.get('page', 1, type=int))
+    per_page = max(1, min(request.args.get('per_page', 20, type=int), 100))
+    query, sort_by, sort_direction = _admin_query_from_args()
+    total = pastes_collection.count_documents(query)
 
     skips = (page - 1) * per_page
     pastes = list(pastes_collection.find(query).sort(sort_by, sort_direction).skip(skips).limit(per_page))
@@ -697,6 +790,7 @@ def api_admin_pastes():
             'expires_at': paste.get('expires_at', None),
             'view_once': paste.get('view_once', False),
             'max_views': paste.get('max_views', None),
+            'file_count': paste.get('file_count'),
             'data_length': len(paste.get('data', ''))
         })
 
@@ -729,7 +823,11 @@ def api_admin_paste_detail(key):
     elif encrypted_with == 'password':
         paste_data = '[Password protected]'
 
+    files = _paste_files(paste, paste_data) if encrypted_with != 'password' else None
+
     return jsonify({
+        'files': files,
+        'file_count': paste.get('file_count'),
         'key': paste.get('key', ''),
         'heading': paste.get('heading', 'My Paste'),
         'description': paste.get('description', ''),
@@ -853,6 +951,125 @@ def api_admin_analytics():
         'language_stats': [{'language': s['_id'] or 'unknown', 'count': s['count']} for s in language_stats],
         'encryption_stats': encryption_stats,
     })
+
+
+def _csv_cell(value):
+    """Stringify for CSV and neutralise spreadsheet formula injection."""
+    if value is None:
+        return ''
+    text = str(value)
+    if text and text[0] in ('=', '+', '-', '@', '\t', '\r'):
+        return "'" + text
+    return text
+
+
+def _iso(epoch):
+    if not epoch:
+        return ''
+    try:
+        return datetime.fromtimestamp(int(epoch), timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')
+    except (TypeError, ValueError, OverflowError, OSError):
+        return ''
+
+
+def _export_content(paste):
+    encrypted_with = paste.get('encrypted_with')
+    if encrypted_with == 'password':
+        return '[Password protected]'
+    data = paste.get('data', '')
+    if encrypted_with == 'server':
+        try:
+            data = _decrypt(data, SERVER_FERNET)
+        except Exception:
+            return '[Decryption failed]'
+    files = _paste_files(paste, data)
+    if files:
+        return '\n\n'.join(f"===== {f['name']} ({f['language']}) =====\n{f['data']}" for f in files)
+    return data
+
+
+EXPORT_COLUMNS = [
+    'key', 'url', 'title', 'description', 'language', 'files', 'created_at', 'ip_address',
+    'views', 'max_views', 'view_once', 'password_protected', 'encrypted_with', 'expires_at', 'stored_size',
+]
+
+
+@app.route('/api/admin/export.csv')
+@admin_required
+def api_admin_export_csv():
+    query, sort_by, sort_direction = _admin_query_from_args()
+    include_content = request.args.get('content') == '1'
+    host = request.host_url
+    columns = EXPORT_COLUMNS + (['content'] if include_content else [])
+
+    def generate():
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        buf.write('\ufeff')
+        writer.writerow(columns)
+        yield buf.getvalue()
+        for paste in pastes_collection.find(query).sort(sort_by, sort_direction):
+            buf.seek(0)
+            buf.truncate(0)
+            row = [
+                paste.get('key', ''),
+                f"{host}{paste.get('key', '')}",
+                paste.get('heading', ''),
+                paste.get('description', ''),
+                paste.get('language', 'plaintext'),
+                paste.get('file_count') or 1,
+                _iso(paste.get('created_at')),
+                paste.get('ip_address', ''),
+                paste.get('open_count', 0),
+                paste.get('max_views') or '',
+                'yes' if paste.get('view_once') else 'no',
+                'yes' if 'password_hash' in paste else 'no',
+                paste.get('encrypted_with') or 'none',
+                _iso(paste.get('expires_at')),
+                len(paste.get('data', '')),
+            ]
+            if include_content:
+                row.append(_export_content(paste))
+            writer.writerow([_csv_cell(v) for v in row])
+            yield buf.getvalue()
+
+    filename = f"mstbin-pastes-{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}.csv"
+    logger.info(f"Admin exported pastes CSV (content={include_content}) from {_get_user_ip()}")
+    return Response(generate(), mimetype='text/csv', headers={
+        'Content-Disposition': f'attachment; filename="{filename}"',
+        'Cache-Control': 'no-store',
+    })
+
+
+@app.route('/api/admin/timeline')
+@admin_required
+def api_admin_timeline():
+    """Pastes created per day for the last N days, bucketed in the browser's time zone."""
+    days = max(7, min(request.args.get('days', 30, type=int), 365))
+    # Minutes behind UTC, as JavaScript's Date#getTimezoneOffset() reports (IST = -330).
+    tz = max(-840, min(request.args.get('tz', 0, type=int), 840))
+    offset = tz * 60
+    today = (int(time.time()) - offset) // 86400
+    start_day = today - days + 1
+    start_ts = start_day * 86400 + offset
+    pipeline = [
+        {'$match': {'created_at': {'$gte': start_ts}, '_temp': {'$exists': False}}},
+        {'$group': {
+            '_id': {'$floor': {'$divide': [{'$subtract': ['$created_at', offset]}, 86400]}},
+            'count': {'$sum': 1},
+            'views': {'$sum': '$open_count'},
+        }},
+    ]
+    buckets = {int(b['_id']): b for b in pastes_collection.aggregate(pipeline)}
+    timeline = []
+    for day in range(start_day, today + 1):
+        bucket = buckets.get(day, {})
+        timeline.append({
+            'date': datetime.fromtimestamp(day * 86400, timezone.utc).strftime('%Y-%m-%d'),
+            'count': bucket.get('count', 0),
+            'views': bucket.get('views', 0),
+        })
+    return jsonify({'days': days, 'timeline': timeline, 'total': sum(t['count'] for t in timeline)})
 
 
 api.add_resource(SavePaste, "/api/save")

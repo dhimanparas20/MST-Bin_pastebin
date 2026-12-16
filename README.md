@@ -22,6 +22,14 @@ MST Bin is a modern, feature-rich pastebin clone that allows users to share text
 - **Editor assistance** — live language-aware indentation, matching/auto-closing brackets, HTML/XML tag closing, and autocomplete (Ctrl+Space; suggestions vary by language)
 - **Code folding** — fold/unfold arrows next to the line numbers in the editor and the saved viewer, for every language. A block folds when the next line is indented deeper (JSON, YAML, Python, C-style, HTML...); a closing `}`/`]`/`)`/`</tag>`/`end` is folded with it. Click the arrow or the `⋯` marker. Fold state is not saved, and copy/download always use the full text
 - **Find in large pastes** — Ctrl+F in the editor opens CodeMirror's search (searches the whole paste, not just the visible lines; Enter/Shift+Enter next/previous, Esc closes). The viewer renders the whole paste, so the browser's Ctrl+F already covers it
+- **Fold all / unfold all** — in the `⋮` More menu (editor and viewer); in the editor also Ctrl+K Ctrl+0 / Ctrl+K Ctrl+J
+- **Multi-file pastes** — "+ Add file" above the editor adds tabs (up to 10 files per paste). Each tab has its own name (double-click to rename), language choice and auto-detection; × removes a tab. The viewer shows the same tabs; download, compare and the language badge follow the open file. All files together must fit the size limit and none may be empty
+- **Draft autosave** — unsaved editor content (all tabs, title, description, custom key, prefix; never the password) is kept in this browser's localStorage. Opening the editor again offers Restore / Discard. Saving clears the draft
+- **Edit as new** — viewer More menu → "Edit as new paste" opens the paste (all files, title, description) in the editor as a new unsaved paste; the original is unchanged
+- **Compare** — More menu → "Compare" shows a line diff between the current text (or open file) and another paste (ID or link; asks for its password if locked) or pasted text. "Changes only" hides unchanged lines beyond 3 lines of context. Opening another paste for comparison counts as a view of it
+- **Recent pastes** — More menu → "Recent pastes" lists the last 30 pastes created or opened in this browser (localStorage, metadata only). Remove single entries or clear the list; pastes that are gone drop out when opened
+- **Light / dark theme** — More menu toggle, remembered per browser; applied before the page paints
+- **More formats** — `.env`, INI, TOML and log files are auto-detected (log: timestamps/levels on most lines) and highlighted; INI/TOML `[sections]` fold
 - **Word wrap** — enabled by default; toggle it in the editor sidebar
 - **Custom paste keys** — choose your own memorable key (4-40 chars, optional; spaces auto-converted to `-`)
 - **ID prefixes** — optional prefix (1-15 chars: letters, digits, `-`) gives IDs like `premagic_Ab12Cd`; combined with a custom key it becomes `premagic_my-key`. The sidebar previews the resulting ID
@@ -41,7 +49,7 @@ MST Bin is a modern, feature-rich pastebin clone that allows users to share text
 - **Responsive hamburger sidebar** — all settings in a right-side panel, auto-open on desktop, drawer on mobile
 - **Paste info flyout** — on paste view, toggleable right panel with title, description, ID, language, views, expiry, lock/view-once badges
 - **Centered title** — paste header: logo + language + key on the left, title centered, controls on the right
-- **Keyboard shortcuts** — Ctrl+S save, Ctrl+N new paste, Ctrl+Shift+K delete line (editor), Ctrl+/ toggle comment (editor), Ctrl+Shift+/ About (editor), Ctrl+/ About (viewer), Esc close, `/` focus paste ID, Ctrl+Shift+C copy, Ctrl+I paste info (listed in About card)
+- **Keyboard shortcuts** — Ctrl+F find (editor), Ctrl+K Ctrl+0 / Ctrl+K Ctrl+J fold / unfold all (editor), Ctrl+S save, Ctrl+N new paste, Ctrl+Shift+K delete line (editor), Ctrl+/ toggle comment (editor), Ctrl+Shift+/ About (editor), Ctrl+/ About (viewer), Esc close, `/` focus paste ID, Ctrl+Shift+C copy, Ctrl+I paste info (listed in About card)
 - One-click copy button on paste view
 - **Size limit** — configurable max paste size (default 10,000 chars)
 
@@ -58,6 +66,8 @@ MST Bin is a modern, feature-rich pastebin clone that allows users to share text
 
 ### Admin Dashboard (`/admin`)
 - **Analytics panel** — total pastes, views, avg views, pastes per day/week/month, language distribution chart, encryption distribution chart
+- **Pastes over time** — line chart of pastes created per day (and views on them) for the last 30/90/365 days, bucketed in your browser's time zone
+- **CSV export** — "Export CSV" downloads every paste matching the current search/filters/sort (metadata: key, URL, title, description, language, file count, created, IP, views, limits, lock/encryption, expiry, size). The dropdown adds a content column (server-encrypted pastes decrypted; password-protected ones stay hidden). Cells starting with `= + - @` are prefixed with `'` so spreadsheets do not run them as formulas
 - **Full paste table** — key, title, language, date, IP, views, encryption status, expiry status
 - **Search** — by key, heading, or IP address
 - **Filters** — by language, encryption type (server/password/none)
@@ -185,10 +195,10 @@ The weekly cleanup job runs in every Gunicorn worker, but only one worker per cy
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `GET` | `/` | Editor homepage |
-| `POST` | `/api/save` | Save a paste. Body: `{data, heading, language, description?, custom_key?, prefix?, password?, expiry_value?, expiry_unit?, view_once?, max_views?}`. Key is `prefix_custom_key`, `prefix_<random>`, `custom_key` or `<random>` |
+| `POST` | `/api/save` | Save a paste. Body: `{data, heading, language, description?, custom_key?, prefix?, password?, expiry_value?, expiry_unit?, view_once?, max_views?}`. Key is `prefix_custom_key`, `prefix_<random>`, `custom_key` or `<random>`. For a multi-file paste send `files: [{name, language, data}, ...]` (1-10, none empty) instead of `data`; one file is stored as a normal paste |
 | `GET` | `/api/search?prefix=<p>` | Public prefix search. Returns `{prefix, results[], total, limit}`; each result has key, heading, description, language, created_at, expires_at, expires_text, open_count, max_views, view_once, password_protected, encrypted_with. Excludes expired/consumed pastes; never returns content or IP |
 | `GET` | `/<key>` | View a paste. If locked shows password modal. If expired/viewed-once shows 404 |
-| `POST` | `/api/access/<key>` | Unlock a protected paste `{password}`. Returns paste data or 403 |
+| `POST` | `/api/access/<key>` | Unlock a protected paste `{password}`. Returns `{ok, paste, files, heading, description, language}` (`files` is null for single-file pastes) or 403 |
 | `GET` | `/health` | Health check (returns MongoDB ping status) |
 
 ### Admin Endpoints (session-authenticated)
@@ -204,3 +214,5 @@ The weekly cleanup job runs in every Gunicorn worker, but only one worker per cy
 | `DELETE` | `/api/admin/pastes` | Batch delete. Body: `{keys: ["id1", "id2", ...]}` (max 100, keys up to 56 chars) |
 | `DELETE` | `/api/admin/delete-expired` | Delete all expired/view-once/max-views pastes |
 | `GET` | `/api/admin/analytics` | Dashboard analytics data |
+| `GET` | `/api/admin/timeline?days=30&tz=<minutes>` | Pastes and views per day (7-365 days; `tz` = JS `getTimezoneOffset()`) |
+| `GET` | `/api/admin/export.csv` | CSV of pastes matching `search`, `language`, `encrypted`, `sort_by`, `sort_order`; `content=1` adds content |

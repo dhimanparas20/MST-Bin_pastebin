@@ -11,6 +11,10 @@
     <style>
         body, html { height: 100%; }
     </style>
+    <script>
+        // Apply the saved theme before first paint (extras.js owns the toggle).
+        try { if (localStorage.getItem('mstbin:theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}
+    </script>
 </head>
 <body class="text-white flex flex-col min-h-screen h-full">
     <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -152,11 +156,27 @@
                     </svg>
                 </button>
                 {% endif %}
-                <button id="aboutBtn" title="About MST Bin" class="text-gray-400 hover:text-white focus:outline-none flex-shrink-0">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                </button>
+                <!-- More menu (extras.js): fold, edit as new, recent, compare, theme, about -->
+                <div class="more-menu-wrap flex-shrink-0">
+                    <button id="moreMenuBtn" type="button" title="More" aria-label="More options" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu" class="text-gray-400 hover:text-white focus:outline-none flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5h.01M12 12h.01M12 19h.01" />
+                        </svg>
+                    </button>
+                    <div id="moreMenu" class="more-menu hidden" role="menu" aria-label="More options">
+                        {% if not paste_not_found %}
+                        <button type="button" role="menuitem" data-action="fold-all"><span>Fold all</span></button>
+                        <button type="button" role="menuitem" data-action="unfold-all"><span>Unfold all</span></button>
+                        <hr>
+                        <button type="button" role="menuitem" data-action="fork"><span>Edit as new paste</span></button>
+                        <button type="button" role="menuitem" data-action="compare"><span>Compare with&hellip;</span></button>
+                        {% endif %}
+                        <button type="button" role="menuitem" data-action="recent"><span>Recent pastes</span></button>
+                        <hr>
+                        <button type="button" role="menuitem" data-action="theme"><span id="themeMenuLabel">Light theme</span></button>
+                        <button type="button" role="menuitem" data-action="about" id="aboutBtn"><span>About &amp; shortcuts</span><kbd>Ctrl+/</kbd></button>
+                    </div>
+                </div>
             </div>
         </div>
         {% if not paste_not_found %}
@@ -198,6 +218,10 @@
                 <li class="flex items-start gap-2">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-blue-300 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
                     <span><strong>Download &amp; Markdown preview</strong> &mdash; Save any paste as a file with the right extension. Markdown pastes can be previewed rendered and exported as PDF.</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-green-300 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                    <span><strong>More menu</strong> &mdash; Fold or unfold every block, edit this paste as a new one, compare it with another paste, see your recent pastes, and switch light/dark theme.</span>
                 </li>
             </ul>
             <div class="text-left mb-4">
@@ -264,6 +288,7 @@
         </div>
     </div>
     <main id="mainContent" class="flex-grow w-full h-full px-0 sm:px-6 overflow-auto" style="filter:blur(8px);pointer-events:none;">
+        <div id="fileTabs" class="file-tabs hidden" role="tablist" aria-label="Files in this paste"></div>
         <div id="rawView" class="flex flex-row w-full h-full overflow-auto">
             <div id="lineNumbers" class="text-gray-500 select-none text-xs sm:text-base font-mono overflow-hidden flex-shrink-0 flex flex-col pt-2"></div>
             <pre id="pasteContent" class="flex-grow font-mono text-xs sm:text-base whitespace-pre-wrap break-words overflow-auto pt-2"><code id="codeBlock" class="hljs"></code></pre>
@@ -286,6 +311,7 @@
     </div>
     {% endif %}
     <main id="mainContent" class="flex-grow w-full h-full px-0 sm:px-6 overflow-auto">
+        <div id="fileTabs" class="file-tabs hidden" role="tablist" aria-label="Files in this paste"></div>
         <div id="rawView" class="flex flex-row w-full h-full overflow-auto{% if language == 'markdown' %} hidden{% endif %}">
             <div id="lineNumbers" class="text-gray-500 select-none text-xs sm:text-base font-mono overflow-hidden flex-shrink-0 flex flex-col pt-2"></div>
             <pre id="pasteContent" class="flex-grow font-mono text-xs sm:text-base whitespace-pre-wrap break-words overflow-auto pt-2"><code id="codeBlock" class="language-{{ language }} hljs"></code></pre>
@@ -307,14 +333,19 @@
     </footer>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="{{ static_base_url }}/js/lang-extra.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
     <script src="{{ static_base_url }}/js/fold-ranges.js"></script>
+    <script src="{{ static_base_url }}/js/extras.js"></script>
     <script>
         var PASTE_KEY = {{ paste_key | tojson }};
         var PASSWORD_REQUIRED = {{ password_required | tojson }};
         var PASTE_NOT_FOUND = {{ paste_not_found | tojson }};
         var pasteLanguage = {{ language | tojson }};
+        var PASTE_HEADING = {{ heading | tojson }};
+        var PASTE_DESCRIPTION = {{ (description or '') | tojson }};
+        var PASTE_FILES = {{ files | tojson }};
 
         document.addEventListener('DOMContentLoaded', function() {
             var navPasteKey = document.getElementById('navPasteKey');
@@ -440,7 +471,10 @@
                 }
             });
 
-            if (PASTE_NOT_FOUND) return;
+            if (PASTE_NOT_FOUND) {
+                if (window.MSTRecent) window.MSTRecent.remove(PASTE_KEY);
+                return;
+            }
 
             var pasteContent = document.getElementById('pasteContent');
             var codeBlock = document.getElementById('codeBlock');
@@ -554,25 +588,106 @@
                 }
             }
 
+            var langBadge = document.getElementById('langBadge');
+            var fileTabs = document.getElementById('fileTabs');
+            var currentFile = 0;
+
             function renderContent(data, lang) {
                 if (data && codeBlock) {
                     codeBlock.textContent = data;
                     codeBlock.className = 'language-' + (lang || 'plaintext') + ' hljs';
+                    // highlight.js skips elements it already highlighted (file tab switches).
+                    delete codeBlock.dataset.highlighted;
                     hljs.highlightElement(codeBlock);
                 }
                 pasteLanguage = lang || pasteLanguage;
+                if (langBadge) langBadge.textContent = pasteLanguage;
                 updateLineNumbers();
+                if (pasteContent) pasteContent.scrollTop = 0;
                 document.dispatchEvent(new Event('mstbin:languagechange'));
             }
 
-            // Read by bin-tools.js (download + markdown preview).
+            function isMultiFile() { return !!(PASTE_FILES && PASTE_FILES.length > 1); }
+
+            function renderFileTabs() {
+                if (!fileTabs) return;
+                fileTabs.textContent = '';
+                fileTabs.classList.toggle('hidden', !isMultiFile());
+                if (mainContent) mainContent.classList.toggle('has-tabs', isMultiFile());
+                if (!isMultiFile()) return;
+                PASTE_FILES.forEach(function(f, i) {
+                    var chip = document.createElement('div');
+                    chip.className = 'file-tab' + (i === currentFile ? ' is-active' : '');
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'file-tab-label';
+                    btn.setAttribute('role', 'tab');
+                    btn.setAttribute('aria-selected', i === currentFile ? 'true' : 'false');
+                    btn.title = f.name + ' (' + f.language + ')';
+                    btn.textContent = f.name;
+                    btn.addEventListener('click', function() { showFile(i); });
+                    chip.appendChild(btn);
+                    fileTabs.appendChild(chip);
+                });
+            }
+
+            function showFile(i) {
+                if (!isMultiFile() || i === currentFile || !PASTE_FILES[i]) return;
+                currentFile = i;
+                renderFileTabs();
+                renderContent(PASTE_FILES[i].data, PASTE_FILES[i].language);
+            }
+
+            function recordRecent() {
+                if (window.MSTRecent) window.MSTRecent.add({
+                    key: PASTE_KEY, heading: PASTE_HEADING, language: pasteLanguage,
+                    files: isMultiFile() ? PASTE_FILES.length : 1
+                });
+            }
+
+            // Read by bin-tools.js (download + markdown preview) and extras.js (compare).
             window.MSTBinContext = {
                 ready: function() { return !PASSWORD_REQUIRED; },
                 getText: function() { return codeBlock ? codeBlock.textContent : ''; },
                 getLanguage: function() { return pasteLanguage; },
-                getTitle: function() { return {{ heading | tojson }} || ''; },
+                getTitle: function() { return PASTE_HEADING || ''; },
+                getFileName: function() { return isMultiFile() ? PASTE_FILES[currentFile].name : ''; },
                 getKey: function() { return PASTE_KEY; }
             };
+
+            // Menu actions from extras.js
+            document.addEventListener('mstbin:action', function(e) {
+                if (e.detail === 'fold-all') {
+                    foldedStarts = {};
+                    foldEnds.forEach(function(end, i) { if (end !== null && end !== undefined) foldedStarts[i] = end; });
+                    applyFolds();
+                } else if (e.detail === 'unfold-all') {
+                    foldedStarts = {};
+                    applyFolds();
+                } else if (e.detail === 'fork') {
+                    if (PASSWORD_REQUIRED) { alert('Unlock this paste first.'); return; }
+                    var files = isMultiFile()
+                        ? PASTE_FILES.map(function(f) { return { name: f.name, language: f.language, data: f.data }; })
+                        : [{ name: '', language: pasteLanguage, data: codeBlock ? codeBlock.textContent : '' }];
+                    try {
+                        localStorage.setItem('mstbin:fork', JSON.stringify({
+                            at: Date.now(), key: PASTE_KEY, heading: PASTE_HEADING,
+                            description: PASTE_DESCRIPTION, files: files
+                        }));
+                    } catch (err) {
+                        alert('Could not copy this paste into the editor (browser storage is full or blocked).');
+                        return;
+                    }
+                    window.location.href = '/';
+                }
+            });
+
+            if (pasteContent && lineNumbers) {
+                pasteContent.addEventListener('scroll', function() {
+                    lineNumbers.scrollTop = pasteContent.scrollTop;
+                });
+            }
+            recordRecent();
 
             if (PASSWORD_REQUIRED) {
                 var modalPassword = document.getElementById('modalPassword');
@@ -621,7 +736,11 @@
                             PASSWORD_REQUIRED = false;
                             if (passwordModal) passwordModal.remove();
                             if (mainContent) { mainContent.style.filter = ''; mainContent.style.pointerEvents = ''; }
+                            PASTE_FILES = result.files && result.files.length > 1 ? result.files : null;
+                            currentFile = 0;
+                            renderFileTabs();
                             renderContent(result.paste, result.language);
+                            recordRecent();
                             var copyBtn = document.getElementById('copyContentBtn');
                             var shareBtn = document.getElementById('copyShareUrl');
                             if (copyBtn) {
@@ -663,12 +782,7 @@
                     if (codeBlock.textContent) hljs.highlightElement(codeBlock);
                 }
                 updateLineNumbers();
-
-                if (pasteContent && lineNumbers) {
-                    pasteContent.addEventListener('scroll', function() {
-                        lineNumbers.scrollTop = pasteContent.scrollTop;
-                    });
-                }
+                renderFileTabs();
 
                 var copyBtn = document.getElementById('copyContentBtn');
                 if (copyBtn) {

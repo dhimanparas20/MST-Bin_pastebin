@@ -16,16 +16,18 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!buttons("download").length && !buttons("preview").length && !buttons("toggle-render").length) return
 
   // Internal language name -> file extension ("" = no extension, e.g. Dockerfile).
-  const EXTENSIONS = {
+  // Shared map from lang-extra.js; the literal is a fallback if that script failed to load.
+  const EXTENSIONS = (window.MSTLang && window.MSTLang.EXTENSIONS) || {
     plaintext: "txt", python: "py", javascript: "js", typescript: "ts", html: "html",
     css: "css", json: "json", bash: "sh", c: "c", cpp: "cpp", csharp: "cs", java: "java",
     go: "go", rust: "rs", sql: "sql", yaml: "yaml", xml: "xml", markdown: "md", php: "php",
-    ruby: "rb", kotlin: "kt", swift: "swift", lua: "lua", perl: "pl", dockerfile: "", nginx: "conf"
+    ruby: "rb", kotlin: "kt", swift: "swift", lua: "lua", perl: "pl", dockerfile: "", nginx: "conf",
+    ini: "ini", toml: "toml", env: "env", log: "log"
   }
   const COMMON_EXTENSIONS = [
     "txt", "md", "py", "js", "ts", "html", "css", "json", "sh", "c", "cpp", "cs", "java", "go",
     "rs", "sql", "yaml", "yml", "xml", "php", "rb", "kt", "swift", "lua", "pl", "conf", "log",
-    "csv", "ini", "env"
+    "csv", "ini", "env", "toml"
   ]
   const PDF_LIB_URL = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"
   const ICON_CLOSE = '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>'
@@ -120,7 +122,8 @@ document.addEventListener("DOMContentLoaded", () => {
       downloadExt.value = "txt"
       downloadNote.textContent = "Language not detected, so choose the extension yourself."
     }
-    downloadName.value = lang === "dockerfile" ? "Dockerfile" : (c.getTitle() || c.getKey() || "paste")
+    const fileName = c.getFileName ? c.getFileName() : ""
+    downloadName.value = fileName || (lang === "dockerfile" ? "Dockerfile" : (c.getTitle() || c.getKey() || "paste"))
     updateDownloadResult()
     openOverlay(downloadModal, opener, downloadName)
     downloadName.select()
