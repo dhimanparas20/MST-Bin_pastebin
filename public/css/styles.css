@@ -1151,12 +1151,12 @@ main:not(.not-found-main) > div.file-tabs.hidden {
 }
 
 /* Single-file editor: keep the "+ Add file" chip small and out of the way. */
-.file-tabs:not(.is-multi) {
+body.editor-page .file-tabs:not(.is-multi) {
   justify-content: flex-end;
   padding-top: 2px;
 }
 
-.file-tabs:not(.is-multi) .file-tab-add {
+body.editor-page .file-tabs:not(.is-multi) .file-tab-add {
   border-color: transparent;
   margin-bottom: 2px;
   font-size: 0.75rem;

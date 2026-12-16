@@ -187,7 +187,12 @@ document.addEventListener("DOMContentLoaded", () => {
     if (markdownSignals(sample) >= 3) return "markdown"
     const result = hljs.highlightAuto(sample)
     if (result.relevance >= 3 && result.language) {
-      const lang = HLJS_ALIAS_MAP[result.language] || result.language
+      let lang = HLJS_ALIAS_MAP[result.language] || result.language
+      // highlight.js often scores short JavaScript as CSS; CSS has no keywords
+      // like these and real CSS has "property: value;" declarations.
+      if (lang === "css" && result.secondBest && result.secondBest.language === "javascript" &&
+          /\b(?:function|const|let|var|return|console\.\w+|=>)\b|=>/.test(sample) &&
+          !/[{;]\s*[a-z-]+\s*:\s*[^;{}]+;/.test(sample)) lang = "javascript"
       if (MODE_MAP.hasOwnProperty(lang)) return lang
     }
     return null
