@@ -129,7 +129,7 @@ document.addEventListener("DOMContentLoaded", () => {
     lineWrapping: wordWrap.checked, viewportMargin: 100,
     tabSize: 4, indentUnit: 4, indentWithTabs: false, autofocus: true,
     smartIndent: true, matchBrackets: true,
-    gutters: ["CodeMirror-linenumbers", "CodeMirror-foldgutter"],
+    gutters: ["CodeMirror-linenumbers", "CodeMirror-lint-markers", "CodeMirror-foldgutter"],
     foldGutter: { rangeFinder: foldRange },
     foldOptions: { rangeFinder: foldRange },
     hintOptions: { completeSingle: false },
@@ -139,9 +139,169 @@ document.addEventListener("DOMContentLoaded", () => {
       "Shift-Ctrl-K": "deleteLine", "Shift-Cmd-K": "deleteLine",
       "Ctrl-/": "toggleComment", "Cmd-/": "toggleComment",
       "Ctrl-K Ctrl-0": "foldAll", "Cmd-K Cmd-0": "foldAll",
-      "Ctrl-K Ctrl-J": "unfoldAll", "Cmd-K Cmd-J": "unfoldAll"
+      "Ctrl-K Ctrl-J": "unfoldAll", "Cmd-K Cmd-J": "unfoldAll",
+      "F8": () => gotoProblem(1), "Shift-F8": () => gotoProblem(-1),
+      "Shift-Alt-F": () => formatNow()
     })
   })
+
+  // ===== CODE CHECKS (lint) AND AUTO-FORMAT =====
+  const lintToggle = document.getElementById("lintToggle")
+  const formatToggle = document.getElementById("formatToggle")
+  const lintBar = document.getElementById("lintBar")
+  const lintPill = document.getElementById("lintStatus")
+  const lintPanel = document.getElementById("lintPanel")
+  const prefOn = (key) => { try { return localStorage.getItem(key) !== "off" } catch (e) { return true } }
+  const prefSet = (key, on) => { try { localStorage.setItem(key, on ? "on" : "off") } catch (e) { /* ignore */ } }
+  let lintOn = prefOn("mstbin:lint")
+  let formatOn = prefOn("mstbin:format")
+  let lintIssues = []
+  const SEV_ORDER = { error: 0, warning: 1, info: 2 }
+  const SEV_LABEL = { error: "Error", warning: "Warning", info: "Hint" }
+
+  function lintActive() {
+    return lintOn && window.MSTLint && window.MSTLint.supports(effectiveLanguage)
+  }
+
+  function renderLintBar(note) {
+    lintPanel.textContent = ""
+    if (!lintActive()) { lintBar.classList.add("hidden"); lintPanel.classList.add("hidden"); lintIssues = []; return }
+    lintBar.classList.remove("hidden")
+    const counts = { error: 0, warning: 0, info: 0 }
+    lintIssues.forEach((i) => { counts[i.severity]++ })
+    lintPill.className = "lint-pill"
+    if (note === "too-large") { lintPill.textContent = "Too large to check"; lintPill.classList.add("is-muted") }
+    else if (!editor.getValue().trim()) { lintPill.textContent = "No problems"; lintPill.classList.add("is-ok") }
+    else if (!lintIssues.length) { lintPill.textContent = "✓ No problems"; lintPill.classList.add("is-ok") }
+    else {
+      const bits = []
+      if (counts.error) bits.push(`${counts.error} error${counts.error > 1 ? "s" : ""}`)
+      if (counts.warning) bits.push(`${counts.warning} warning${counts.warning > 1 ? "s" : ""}`)
+      if (counts.info) bits.push(`${counts.info} hint${counts.info > 1 ? "s" : ""}`)
+      lintPill.textContent = bits.join(", ")
+      lintPill.classList.add(counts.error ? "is-error" : counts.warning ? "is-warning" : "is-info")
+    }
+    const sorted = lintIssues.slice().sort((a, b) => a.from.line - b.from.line || a.from.ch - b.from.ch)
+    sorted.forEach((issue) => {
+      const row = document.createElement("button")
+      row.type = "button"
+      row.className = `lint-row lint-row-${issue.severity}`
+      row.setAttribute("role", "option")
+      const tag = document.createElement("span")
+      tag.className = "lint-row-line"
+      tag.textContent = `${issue.from.line + 1}:${issue.from.ch + 1}`
+      const msg = document.createElement("span")
+      msg.className = "lint-row-msg"
+      msg.textContent = issue.message
+      row.title = `${SEV_LABEL[issue.severity]}: ${issue.message}`
+      row.append(tag, msg)
+      row.addEventListener("click", () => {
+        jumpToIssue(issue)
+        setPanelOpen(false)
+      })
+      lintPanel.appendChild(row)
+    })
+    if (!sorted.length) lintPanel.classList.add("hidden")
+  }
+
+  function setPanelOpen(open) {
+    const show = open && lintIssues.length > 0
+    lintPanel.classList.toggle("hidden", !show)
+    lintPill.setAttribute("aria-expanded", show ? "true" : "false")
+  }
+  lintPill.addEventListener("click", () => setPanelOpen(lintPanel.classList.contains("hidden")))
+
+  function jumpToIssue(issue) {
+    const from = CodeMirror.Pos(issue.from.line, issue.from.ch)
+    editor.setCursor(from)
+    editor.scrollIntoView({ from, to: from }, 80)
+    editor.focus()
+  }
+
+  function gotoProblem(dir) {
+    if (!lintIssues.length) return
+    const sorted = lintIssues.slice().sort((a, b) => a.from.line - b.from.line || a.from.ch - b.from.ch)
+    const cur = editor.getCursor()
+    const after = (i) => i.from.line > cur.line || (i.from.line === cur.line && i.from.ch > cur.ch)
+    let target
+    if (dir > 0) target = sorted.find(after) || sorted[0]
+    else target = sorted.slice().reverse().find((i) => !after(i) && !(i.from.line === cur.line && i.from.ch === cur.ch)) || sorted[sorted.length - 1]
+    jumpToIssue(target)
+  }
+
+  function lintAnnotations(text, done) {
+    const language = effectiveLanguage
+    window.MSTLint.check(text, language).then((result) => {
+      // A newer edit or language switch already changed the document: drop this answer.
+      if (text !== editor.getValue() || language !== effectiveLanguage) { done([]); return }
+      lintIssues = result.issues
+      renderLintBar(result.note)
+      done(result.issues.map((i) => ({
+        from: CodeMirror.Pos(i.from.line, i.from.ch),
+        to: CodeMirror.Pos(i.to.line, i.to.ch),
+        severity: i.severity,
+        message: i.message
+      })))
+    }).catch(() => done([]))
+  }
+
+  function applyLintState() {
+    const wrapper = editor.getWrapperElement()
+    const active = lintActive()
+    wrapper.classList.toggle("lint-off", !active)
+    if (active) {
+      if (!editor.state.lint) editor.setOption("lint", { getAnnotations: lintAnnotations, async: true, delay: 450, tooltips: true })
+      else editor.performLint()
+    } else {
+      if (editor.state.lint) editor.setOption("lint", false)
+      lintIssues = []
+    }
+    renderLintBar("")
+  }
+
+  lintToggle.checked = lintOn
+  formatToggle.checked = formatOn
+  lintToggle.addEventListener("change", () => { lintOn = lintToggle.checked; prefSet("mstbin:lint", lintOn); applyLintState() })
+  formatToggle.addEventListener("change", () => { formatOn = formatToggle.checked; prefSet("mstbin:format", formatOn) })
+  document.addEventListener("mstbin:languagechange", () => { if (window.MSTLint) applyLintState() })
+
+  // Formats the active file. Returns true when the text changed. Code that has errors is left alone.
+  async function formatDoc(doc, language, silent) {
+    if (!window.MSTFormat || !window.MSTFormat.supports(language)) return false
+    const text = doc.getValue()
+    if (window.MSTLint && window.MSTLint.supports(language)) {
+      const check = await window.MSTLint.check(text, language)
+      if (check.issues.some((i) => i.severity === "error")) {
+        if (!silent) showFormatNote("Fix the errors first: code with errors is not reformatted.")
+        return false
+      }
+    }
+    const out = await window.MSTFormat.format(text, language)
+    if (out === null || out === text) { if (!silent) showFormatNote("Nothing to format."); return false }
+    if (doc === editor.getDoc()) {
+      const cursor = editor.getCursor()
+      const scroll = editor.getScrollInfo()
+      editor.operation(() => {
+        editor.replaceRange(out, { line: 0, ch: 0 }, { line: editor.lastLine(), ch: editor.getLine(editor.lastLine()).length })
+        editor.setCursor(CodeMirror.Pos(Math.min(cursor.line, editor.lastLine()), cursor.ch))
+      })
+      editor.scrollTo(scroll.left, scroll.top)
+    } else doc.setValue(out)
+    if (!silent) showFormatNote("Formatted.")
+    return true
+  }
+
+  let formatNoteTimer = null
+  function showFormatNote(message) {
+    languageStatus.textContent = message
+    clearTimeout(formatNoteTimer)
+    formatNoteTimer = setTimeout(() => setEditorMode(effectiveLanguage, true), 2500)
+  }
+
+  function formatNow() {
+    if (!window.MSTFormat || !window.MSTFormat.supports(effectiveLanguage)) { showFormatNote("No formatter for this language."); return }
+    formatDoc(editor.getDoc(), effectiveLanguage, false)
+  }
 
   document.addEventListener("mstbin:themechange", () => editor.setOption("theme", editorTheme()))
   document.addEventListener("mstbin:action", (e) => {
@@ -198,9 +358,9 @@ document.addEventListener("DOMContentLoaded", () => {
     return null
   }
 
-  async function setEditorMode(language) {
+  async function setEditorMode(language, statusOnly) {
     effectiveLanguage = language
-    document.dispatchEvent(new Event("mstbin:languagechange"))
+    if (!statusOnly) document.dispatchEvent(new Event("mstbin:languagechange"))
     const label = languageSelect.querySelector(`option[value="${language}"]`).textContent
     languageStatus.textContent = currentLanguage === "auto"
       ? (language === "plaintext" ? "Auto-detecting as you type" : `Detected: ${label}`)
@@ -637,7 +797,19 @@ document.addEventListener("DOMContentLoaded", () => {
   let isSaving = false
   // skipSecretCheck is true only from the "Save without password" button
   // (click listeners pass an Event, which must not count).
+  let formattingBeforeSave = false
   function savePaste(skipSecretCheck) {
+    if (isSaving || secretPromptOpen() || formattingBeforeSave) return
+    if (formatOn && window.MSTFormat) {
+      formattingBeforeSave = true
+      Promise.all(tabs.map((tab) => formatDoc(tab.doc, resolveTabLanguage(tab), true).catch(() => false)))
+        .then(() => { formattingBeforeSave = false; doSave(skipSecretCheck) })
+      return
+    }
+    doSave(skipSecretCheck)
+  }
+
+  function doSave(skipSecretCheck) {
     if (isSaving || secretPromptOpen()) return
     const data = editor.getValue()
     const headingInput = document.getElementById("pasteHeading")

@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldgutter.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/dialog/dialog.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/lint/lint.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/monokai.min.css">
     <link rel="stylesheet" href="{{ static_base_url }}/css/styles.css">
     <link rel="icon" type="image/png" href="{{ static_base_url }}/img/favicon.ico">
@@ -90,6 +91,18 @@
                     <input id="wordWrap" type="checkbox" checked class="h-4 w-4 focus:ring-2 focus:ring-blue-400">
                     <span>Word wrap</span>
                 </label>
+
+                <label for="lintToggle" class="flex items-center gap-2 text-sm text-gray-200 cursor-pointer py-2">
+                    <input id="lintToggle" type="checkbox" checked class="h-4 w-4 focus:ring-2 focus:ring-blue-400">
+                    <span>Check code for errors</span>
+                </label>
+                <p id="lintHelp" class="text-xs text-gray-400 -mt-1">Wavy underlines for syntax errors, warnings and hints. F8 jumps to the next problem.</p>
+
+                <label for="formatToggle" class="flex items-center gap-2 text-sm text-gray-200 cursor-pointer py-2">
+                    <input id="formatToggle" type="checkbox" checked class="h-4 w-4 focus:ring-2 focus:ring-blue-400">
+                    <span>Auto-format on save</span>
+                </label>
+                <p class="text-xs text-gray-400 -mt-1">JSON, Python, JS/TS, HTML, CSS, YAML and Markdown. Code with errors is never reformatted. Shift+Alt+F formats now.</p>
 
                 <div>
                     <label class="block text-xs text-gray-400 mb-1 ml-1">Description <span class="text-gray-500">(optional, max 100)</span></label>
@@ -303,6 +316,10 @@
                 </li>
                 <li class="flex items-start gap-2">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-green-300 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                    <span><strong>Code checks &amp; auto-format</strong> &mdash; Wavy red, orange and blue underlines mark syntax errors, warnings and hints as you type (hover for the reason). Click the problem count to list them; F8 / Shift+F8 step through. Saving tidies JSON, Python, JS/TS, HTML, CSS, YAML and Markdown unless you turn it off in the sidebar; Shift+Alt+F formats on demand.</span>
+                </li>
+                <li class="flex items-start gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-green-300 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                     <span><strong>Secret warning</strong> &mdash; Saving something that looks like a .env file, API key, token or password without a password lock asks whether you want to lock it first.</span>
                 </li>
                 <li class="flex items-start gap-2">
@@ -340,6 +357,10 @@
         <div class="flex h-full w-full" id="editorContainer">
             <div id="lineNumbers" class="text-gray-500 select-none font-mono"></div>
             <textarea id="pasteArea" class="flex-grow text-white resize-none outline-none font-mono" wrap="off"></textarea>
+            <div id="lintBar" class="lint-bar hidden">
+                <div id="lintPanel" class="lint-panel hidden" role="listbox" aria-label="Problems in this file"></div>
+                <button type="button" id="lintStatus" class="lint-pill" aria-expanded="false" aria-controls="lintPanel"></button>
+            </div>
         </div>
     </main>
 
@@ -377,6 +398,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/scroll/annotatescrollbar.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/search/matchesonscrollbar.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/search/jump-to-line.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/lint/lint.min.js"></script>
     <script src="{{ static_base_url }}/js/fold-ranges.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/anyword-hint.min.js"></script>
@@ -390,6 +412,12 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
     <script src="{{ static_base_url }}/js/extras.js"></script>
+    <script src="{{ static_base_url }}/js/lint-core.js"></script>
+    <script src="{{ static_base_url }}/js/lint-python.js"></script>
+    <script src="{{ static_base_url }}/js/lint-js.js"></script>
+    <script src="{{ static_base_url }}/js/lint-langs.js"></script>
+    <script src="{{ static_base_url }}/js/lint-langs2.js"></script>
+    <script src="{{ static_base_url }}/js/format.js"></script>
     <script src="{{ static_base_url }}/js/script.js"></script>
     <script src="{{ static_base_url }}/js/prefix-search.js"></script>
     <script src="{{ static_base_url }}/js/bin-tools.js"></script>

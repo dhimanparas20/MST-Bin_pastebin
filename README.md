@@ -31,6 +31,8 @@ MST Bin is a modern, feature-rich pastebin clone that allows users to share text
 - **Light / dark theme** — More menu toggle, remembered per browser; applied before the page paints
 - **More formats** — `.env`, INI, TOML and log files are auto-detected (log: timestamps/levels on most lines) and highlighted; INI/TOML `[sections]` fold
 - **Word wrap** — enabled by default; toggle it in the editor sidebar
+- **Code checks** — wavy red (error), orange (warning) and blue (hint) underlines with hover explanations, a gutter marker and a problem count with a clickable list; F8 / Shift+F8 jump between problems. Covers syntax, indentation, unclosed brackets and strings, and common logic slips (for example unreachable code, undefined names with "did you mean", missing `self`, `DELETE` without `WHERE`). Runs in the browser; toggle it in the sidebar
+- **Auto-format** — on save (toggle in the sidebar, on by default) and on demand with Shift+Alt+F, for JSON, Python (whitespace), JavaScript/TypeScript, HTML, CSS, YAML and Markdown. Code with errors is never reformatted
 - **Custom paste keys** — choose your own memorable key (4-40 chars, optional; spaces auto-converted to `-`)
 - **ID prefixes** — optional prefix (1-15 chars: letters, digits, `-`) gives IDs like `premagic_Ab12Cd`; combined with a custom key it becomes `premagic_my-key`. The sidebar previews the resulting ID
 - **Prefix search** — search icon in the navbar (editor and viewer) lists live pastes whose ID starts with `<prefix>_` (case-insensitive, newest 50): ID, title, description, language, created date, views, expiry and lock/view-once/encryption badges. Click a result to open it. Paste content is never returned, and searching does not count a view
