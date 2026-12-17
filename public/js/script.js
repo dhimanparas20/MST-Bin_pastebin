@@ -83,7 +83,9 @@ document.addEventListener("DOMContentLoaded", () => {
     log: "text/x-log",
     gitignore: "text/x-gitignore",
     makefile: "text/x-makefile",
-    caddyfile: "text/x-caddyfile"
+    caddyfile: "text/x-caddyfile",
+    terraform: "text/x-terraform",
+    groovy: "text/x-groovy"
   }
 
   const DYNAMIC_MODES = {
@@ -98,7 +100,8 @@ document.addEventListener("DOMContentLoaded", () => {
     dockerfile: "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/dockerfile/dockerfile.min.js",
     nginx: "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/nginx/nginx.min.js",
     ini: "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/properties/properties.min.js",
-    toml: "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/toml/toml.min.js"
+    toml: "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/toml/toml.min.js",
+    groovy: "https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/groovy/groovy.min.js"
   }
 
   const HLJS_ALIAS_MAP = {
@@ -148,6 +151,8 @@ document.addEventListener("DOMContentLoaded", () => {
       "Ctrl-F": () => findBar && findBar.open(false), "Cmd-F": () => findBar && findBar.open(false),
       "Shift-Ctrl-F": () => findBar && findBar.open(false), "Shift-Cmd-F": () => findBar && findBar.open(false),
       "Ctrl-H": () => findBar && findBar.open(true), "Cmd-Alt-F": () => findBar && findBar.open(true),
+      // CodeMirror's default "replaceAll" would swallow the browser hard refresh; false lets it through.
+      "Shift-Ctrl-R": false, "Shift-Cmd-R": false,
       "Shift-Ctrl-H": () => findBar && findBar.open(true), "Shift-Cmd-H": () => findBar && findBar.open(true),
       "F3": () => findBar && findBar.next(), "Shift-F3": () => findBar && findBar.prev(),
       "Esc": (cm) => (findBar && findBar.isOpen() ? findBar.close() : CodeMirror.Pass)
@@ -175,8 +180,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function renderLintBar(note) {
     lintPanel.textContent = ""
-    if (!lintActive()) { lintBar.classList.add("hidden"); lintPanel.classList.add("hidden"); lintIssues = []; return }
-    lintBar.classList.remove("hidden")
+    if (!lintActive()) { lintPill.classList.add("hidden"); lintPanel.classList.add("hidden"); lintIssues = []; return }
+    lintPill.classList.remove("hidden")
     const counts = { error: 0, warning: 0, info: 0 }
     lintIssues.forEach((i) => { counts[i.severity]++ })
     lintPill.className = "lint-pill"
@@ -402,9 +407,15 @@ document.addEventListener("DOMContentLoaded", () => {
   async function setEditorMode(language, statusOnly) {
     effectiveLanguage = language
     if (!statusOnly) document.dispatchEvent(new Event("mstbin:languagechange"))
-    const label = languageSelect.querySelector(`option[value="${language}"]`).textContent
+    const optEl = languageSelect.querySelector(`option[value="${language}"]`)
+    const label = optEl ? optEl.textContent : language
     const flavor = window.MSTFiles ? window.MSTFiles.flavorFor(activeTab ? activeTab.name : "", language, editor.getValue()) : ""
     const flavorLabel = flavor && window.MSTFiles.FLAVOR_LABELS[flavor] ? ` (${window.MSTFiles.FLAVOR_LABELS[flavor]})` : ""
+    const badge = document.getElementById("langBadge")
+    if (badge) {
+      badge.textContent = (currentLanguage === "auto" ? "Auto: " : "") + label + flavorLabel
+      badge.classList.toggle("is-auto", currentLanguage === "auto")
+    }
     languageStatus.textContent = currentLanguage === "auto"
       ? (language === "plaintext" ? "Auto-detecting as you type" : `Detected: ${label}${flavorLabel}`)
       : `Live highlighting: ${label}${flavorLabel}`

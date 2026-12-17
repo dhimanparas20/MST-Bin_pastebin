@@ -1907,3 +1907,23 @@ main:not(.not-found-main) > div.find-bar {
   animation: none;
 }
 main:not(.not-found-main) > div.find-bar[hidden] { display: none; }
+
+/* Language badge (bottom right, beside the problem count) */
+.lint-status-row { display: flex; align-items: center; gap: 6px; }
+.lang-badge {
+  border: 1px solid rgba(120, 150, 200, 0.28);
+  background: rgba(20, 28, 42, 0.8);
+  color: #9fb0c9;
+  font-size: 12px;
+  line-height: 1;
+  padding: 7px 11px;
+  border-radius: 999px;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+  user-select: none;
+}
+.lang-badge.is-auto { color: #7db3ff; border-color: rgba(91, 157, 255, 0.4); }
+.lang-badge:empty { display: none; }
+html[data-theme="light"] .lang-badge { background: rgba(255, 255, 255, 0.94); color: #475569; border-color: #cbd5e1; }
+html[data-theme="light"] .lang-badge.is-auto { color: #1d5fd1; border-color: #9dbcf5; }
+@media (max-width: 640px) { .lang-badge { font-size: 11.5px; padding: 6px 9px; } }

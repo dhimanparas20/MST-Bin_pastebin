@@ -46,8 +46,12 @@
     "rustfmt.toml": { language: "toml" },
     ".gitlab-ci.yml": { language: "yaml", flavor: "gitlab-ci" },
     ".travis.yml": { language: "yaml" },
-    "chart.yaml": { language: "yaml" },
-    "values.yaml": { language: "yaml" },
+    "chart.yaml": { language: "yaml", flavor: "helm-chart" },
+    "values.yaml": { language: "yaml", flavor: "helm-values" },
+    "values.yml": { language: "yaml", flavor: "helm-values" },
+    "chart.yml": { language: "yaml", flavor: "helm-chart" },
+    "action.yml": { language: "yaml", flavor: "github-action" },
+    "action.yaml": { language: "yaml", flavor: "github-action" },
     "kustomization.yaml": { language: "yaml", flavor: "kubernetes" },
     "serverless.yml": { language: "yaml" },
     "pnpm-workspace.yaml": { language: "yaml" },
@@ -60,7 +64,61 @@
     "codeowners": { language: "plaintext" },
     "procfile": { language: "plaintext" },
     "requirements.txt": { language: "plaintext" },
-    "jenkinsfile": { language: "plaintext" },
+    "jenkinsfile": { language: "groovy", flavor: "jenkinsfile" },
+    "terraform.tfvars": { language: "terraform" },
+    ".terraform.lock.hcl": { language: "terraform" },
+    "terragrunt.hcl": { language: "terraform" },
+    "docker-bake.hcl": { language: "terraform" },
+    "terraform.tfstate": { language: "json" },
+    "build.gradle": { language: "groovy" },
+    "settings.gradle": { language: "groovy" },
+    "tiltfile": { language: "python" },
+    "build.bazel": { language: "python" },
+    "workspace": { language: "python" },
+    "pipfile": { language: "toml" },
+    "go.mod": { language: "plaintext" },
+    "go.sum": { language: "plaintext" },
+    ".nvmrc": { language: "plaintext" },
+    ".node-version": { language: "plaintext" },
+    ".python-version": { language: "plaintext" },
+    ".tool-versions": { language: "plaintext" },
+    "cmakelists.txt": { language: "plaintext" },
+    ".yarnrc": { language: "plaintext" },
+    ".npmrc": { language: "ini" },
+    ".gitconfig": { language: "ini" },
+    ".gitmodules": { language: "ini" },
+    "setup.cfg": { language: "ini" },
+    "tox.ini": { language: "ini" },
+    "pytest.ini": { language: "ini" },
+    ".flake8": { language: "ini" },
+    ".pylintrc": { language: "ini" },
+    ".coveragerc": { language: "ini" },
+    "ansible.cfg": { language: "ini" },
+    "my.cnf": { language: "ini" },
+    "php.ini": { language: "ini" },
+    "dependabot.yml": { language: "yaml" },
+    "dependabot.yaml": { language: "yaml" },
+    "azure-pipelines.yml": { language: "yaml" },
+    "bitbucket-pipelines.yml": { language: "yaml" },
+    ".drone.yml": { language: "yaml" },
+    "cloudbuild.yaml": { language: "yaml" },
+    "buildspec.yml": { language: "yaml" },
+    "appveyor.yml": { language: "yaml" },
+    "taskfile.yml": { language: "yaml" },
+    "helmfile.yaml": { language: "yaml" },
+    "playbook.yml": { language: "yaml" },
+    "site.yml": { language: "yaml" },
+    "composer.json": { language: "json" },
+    "vercel.json": { language: "json" },
+    "firebase.json": { language: "json" },
+    "wrangler.toml": { language: "toml" },
+    "fly.toml": { language: "toml" },
+    "renovate.json": { language: "json", flavor: "jsonc" },
+    "launch.json": { language: "json", flavor: "jsonc" },
+    "tasks.json": { language: "json", flavor: "jsonc" },
+    "settings.json": { language: "json", flavor: "jsonc" },
+    "extensions.json": { language: "json", flavor: "jsonc" },
+    "skaffold.yaml": { language: "yaml", flavor: "kubernetes" },
     ".gitkeep": { language: "plaintext" },
     ".keep": { language: "plaintext" },
     ".gitattributes": { language: "plaintext" },
@@ -110,7 +168,9 @@
     mk: "makefile", mak: "makefile", make: "makefile",
     caddyfile: "caddyfile", dockerfile: "dockerfile",
     gitignore: "gitignore", dockerignore: "gitignore",
-    nginx: "nginx"
+    nginx: "nginx",
+    tf: "terraform", tfvars: "terraform", hcl: "terraform", nomad: "terraform", pkr: "terraform",
+    groovy: "groovy", gradle: "groovy", gvy: "groovy"
   }
 
   function norm(x) { return typeof x === "string" ? { language: x } : x }
@@ -128,6 +188,10 @@
     if (/^(tsconfig|jsconfig)[.\w-]*\.json$/.test(n)) return { language: "json", flavor: "tsconfig" }
     if (/^\.(eslintrc|babelrc|prettierrc|stylelintrc|swcrc|mocharc)\.json$/.test(n) || /^\.(eslintrc|prettierrc|stylelintrc)\.ya?ml$/.test(n)) return { language: n.endsWith("json") ? "json" : "yaml", flavor: n.endsWith("json") ? "jsonc" : undefined }
     if (/^(k8s|kube|kubernetes|deployment|service|ingress|configmap|statefulset|daemonset|cronjob)[.\w-]*\.ya?ml$/.test(n)) return { language: "yaml", flavor: "kubernetes" }
+    if (/^values[.\w-]*\.ya?ml$/.test(n)) return { language: "yaml", flavor: "helm-values" }
+    if (/(^|[.-])gitlab-ci[.\w-]*\.ya?ml$/.test(n)) return { language: "yaml", flavor: "gitlab-ci" }
+    if (/^jenkinsfile[.\w-]*$/.test(n) || /\.jenkinsfile$/.test(n)) return { language: "groovy", flavor: "jenkinsfile" }
+    if (/\.tf\.json$/.test(n)) return { language: "json" }
     if (/^nginx[.\w-]*\.conf$/.test(n) || /\.nginx$/.test(n)) return { language: "nginx" }
     if (/^caddyfile[.\w-]*$/.test(n)) return { language: "caddyfile" }
     if (/^(?:[\w.-]+\.)?(?:ya?ml)$/.test(n) && /(^|[.-])(workflow|ci|actions?)([.-]|$)/.test(n)) return { language: "yaml", flavor: "github-actions" }
@@ -149,7 +213,10 @@
       if (/^on:\s*(#.*)?$|^on:\s*\S|^"on":/m.test(t) && /^jobs:\s*(#.*)?$/m.test(t)) return "github-actions"
       if (/^apiVersion:\s*\S/m.test(t) && /^kind:\s*\S/m.test(t)) return "kubernetes"
       if (/^stages:\s*(#.*)?$/m.test(t) && /^\s+script:/m.test(t)) return "gitlab-ci"
+      if (/^runs:\s*(#.*)?$/m.test(t) && /^\s+using:\s*\S/m.test(t) && !/^jobs:/m.test(t)) return "github-action"
+      if (/^apiVersion:\s*v[12]\s*$/m.test(t) && /^name:\s*\S/m.test(t) && /^version:\s*\S/m.test(t) && !/^kind:/m.test(t)) return "helm-chart"
     }
+    if (language === "groovy" && /^\s*pipeline\s*\{/m.test(String(text || "").slice(0, 200000))) return "jenkinsfile"
     if (language === "json" && byName && byName.flavor === "jsonc") return "jsonc"
     return ""
   }
@@ -157,7 +224,8 @@
   const FLAVOR_LABELS = {
     compose: "Docker Compose", "github-actions": "GitHub Actions", kubernetes: "Kubernetes", "gitlab-ci": "GitLab CI",
     npm: "package.json", tsconfig: "tsconfig", jsonc: "JSON with comments", editorconfig: ".editorconfig",
-    gitignore: ".gitignore", dockerignore: ".dockerignore"
+    gitignore: ".gitignore", dockerignore: ".dockerignore",
+    "github-action": "GitHub Action", "helm-chart": "Helm chart", "helm-values": "Helm values", jenkinsfile: "Jenkinsfile"
   }
 
   // ---------- YAML key index (positions without a full parser) ----------
@@ -224,8 +292,81 @@
     }
   }
 
+  if (root.hljs && typeof root.hljs.registerLanguage === "function") {
+    if (!root.hljs.getLanguage("terraform")) {
+      root.hljs.registerLanguage("terraform", (hljs) => ({
+        name: "Terraform",
+        aliases: ["tf", "hcl", "tfvars"],
+        disableAutodetect: true,
+        keywords: {
+          keyword: "resource data variable output locals module provider terraform moved import check removed dynamic for_each count depends_on lifecycle provisioner backend required_providers required_version for in if",
+          literal: "true false null"
+        },
+        contains: [
+          hljs.HASH_COMMENT_MODE,
+          hljs.C_LINE_COMMENT_MODE,
+          hljs.C_BLOCK_COMMENT_MODE,
+          { className: "string", begin: /"/, end: /"/, contains: [{ className: "subst", begin: /\$\{/, end: /\}/, keywords: "var local module data each count path terraform self" }, { begin: /\\./ }] },
+          { className: "string", begin: /<<-?\s*([A-Za-z_]\w*)/, end: /^\s*\1$/m },
+          hljs.C_NUMBER_MODE,
+          { className: "attr", begin: /^\s*[A-Za-z_][\w-]*(?=\s*=)/m }
+        ]
+      }))
+    }
+    if (!root.hljs.getLanguage("groovy")) {
+      root.hljs.registerLanguage("groovy", (hljs) => ({
+        name: "Groovy",
+        aliases: ["gvy", "gradle", "jenkinsfile"],
+        disableAutodetect: true,
+        keywords: {
+          keyword: "def class interface enum extends implements import package return if else for while do switch case default break continue try catch finally throw throws new in as instanceof static final private public protected abstract void pipeline agent stages stage steps post environment options parameters triggers tools when parallel matrix script",
+          literal: "true false null",
+          built_in: "sh bat echo checkout git node dir withCredentials credentials sleep timeout retry error archiveArtifacts junit input build"
+        },
+        contains: [
+          hljs.C_LINE_COMMENT_MODE,
+          hljs.C_BLOCK_COMMENT_MODE,
+          { className: "string", begin: /'{3}/, end: /'{3}/ },
+          { className: "string", begin: /"{3}/, end: /"{3}/, contains: [{ className: "subst", begin: /\$\{/, end: /\}/ }] },
+          { className: "string", begin: /'/, end: /'/, contains: [{ begin: /\\./ }] },
+          { className: "string", begin: /"/, end: /"/, contains: [{ className: "subst", begin: /\$\{/, end: /\}/ }, { className: "subst", begin: /\$\w+/ }, { begin: /\\./ }] },
+          hljs.C_NUMBER_MODE,
+          { className: "symbol", begin: /\b[A-Za-z_]\w*(?=\s*:)/ }
+        ]
+      }))
+    }
+  }
+
   if (root.CodeMirror && typeof root.CodeMirror.defineSimpleMode === "function") {
     const CM = root.CodeMirror
+    if (!CM.modes.terraform) {
+      CM.defineSimpleMode("terraform", {
+        start: [
+          { regex: /#.*|\/\/.*/, token: "comment" },
+          { regex: /\/\*/, token: "comment", next: "comment" },
+          { regex: /<<-?\s*[A-Za-z_]\w*\s*$/, token: "string", next: "heredoc" },
+          { regex: /"/, token: "string", push: "str" },
+          { regex: /(?:resource|data|variable|output|locals|module|provider|terraform|moved|import|check|removed|dynamic|lifecycle|provisioner|backend|required_providers)\b/, token: "keyword", sol: true },
+          { regex: /(?:for_each|count|depends_on|for|in|if)\b/, token: "keyword" },
+          { regex: /\b(?:true|false|null)\b/, token: "atom" },
+          { regex: /\b(?:var|local|module|data|each|path|self)\.[\w.\[\]*-]*/, token: "variable-2" },
+          { regex: /\b\d+(?:\.\d+)?\b/, token: "number" },
+          { regex: /[A-Za-z_][\w-]*(?=\s*=[^=>])/, token: "attribute", sol: true },
+          { regex: /[{}\[\]()]/, token: "bracket" }
+        ],
+        comment: [{ regex: /.*?\*\//, token: "comment", next: "start" }, { regex: /.*/, token: "comment" }],
+        str: [
+          { regex: /\$\{/, token: "variable-2", push: "interp" },
+          { regex: /\\./, token: "string-2" },
+          { regex: /"/, token: "string", pop: true },
+          { regex: /[^"\\$]+|\$/, token: "string" }
+        ],
+        interp: [{ regex: /\}/, token: "variable-2", pop: true }, { regex: /[^}]+/, token: "variable-2" }],
+        heredoc: [{ regex: /^\s*[A-Za-z_]\w*\s*$/, token: "string", next: "start" }, { regex: /.*/, token: "string" }],
+        meta: { lineComment: "#" }
+      })
+      CM.defineMIME("text/x-terraform", "terraform")
+    }
     if (!CM.modes.gitignore) {
       CM.defineSimpleMode("gitignore", {
         start: [
@@ -314,7 +455,11 @@
     resources: "limits requests",
     probe: "httpGet tcpSocket exec initialDelaySeconds periodSeconds timeoutSeconds successThreshold failureThreshold"
   }
+  const GL_JOB = "script before_script after_script stage image services variables rules only except when allow_failure retry timeout needs dependencies artifacts cache environment tags extends coverage parallel trigger interruptible resource_group release secrets inherit"
   const VALUES = {
+    "gitlab-ci": { when: "on_success on_failure always never manual delayed", stage: "build test deploy", image: "node:20 python:3.12 alpine:3.20 ubuntu:24.04 docker:27", policy: "pull push pull-push" },
+    "github-action": { using: "composite docker node20 node24", shell: "bash pwsh python sh cmd powershell", required: "true false" },
+    "helm-values": { pullPolicy: "Always IfNotPresent Never", type: "ClusterIP NodePort LoadBalancer" },
     compose: { restart: "no always on-failure unless-stopped", pull_policy: "always never missing build if_not_present", condition: "service_started service_healthy service_completed_successfully", network_mode: "host bridge none", driver: "bridge overlay local" },
     "github-actions": { "runs-on": "ubuntu-latest ubuntu-24.04 ubuntu-22.04 windows-latest macos-latest macos-14 self-hosted", shell: "bash pwsh python sh cmd powershell", uses: "actions/checkout@v4 actions/setup-node@v4 actions/setup-python@v5 actions/cache@v4 actions/upload-artifact@v4 actions/download-artifact@v4 docker/build-push-action@v6 docker/login-action@v3 docker/setup-buildx-action@v3 actions/setup-go@v5 actions/setup-java@v4" },
     kubernetes: { kind: "Deployment Service ConfigMap Secret Pod Namespace Ingress StatefulSet DaemonSet Job CronJob PersistentVolumeClaim ServiceAccount Role RoleBinding ClusterRole ClusterRoleBinding HorizontalPodAutoscaler NetworkPolicy", apiVersion: "v1 apps/v1 batch/v1 networking.k8s.io/v1 rbac.authorization.k8s.io/v1 autoscaling/v2", imagePullPolicy: "Always IfNotPresent Never", restartPolicy: "Always OnFailure Never", type: "ClusterIP NodePort LoadBalancer ExternalName Opaque" }
@@ -323,6 +468,8 @@
   const MAKE_WORDS = ".PHONY all clean install test build run lint format include -include define endef ifeq ifneq ifdef ifndef else endif export unexport override vpath .DEFAULT_GOAL .SILENT .ONESHELL".split(" ")
   const IGNORE_WORDS = "node_modules/ .env .env.local dist/ build/ out/ coverage/ __pycache__/ *.pyc *.log .DS_Store Thumbs.db .idea/ .vscode/ venv/ .venv/ target/ bin/ obj/ *.swp *.tmp .next/ .nuxt/ .cache/ .pytest_cache/ .mypy_cache/ .gradle/ vendor/ npm-debug.log* yarn-error.log *.egg-info/ tmp/ .terraform/ *.tfstate".split(" ")
   const CADDY_DIRECTIVES = "reverse_proxy file_server respond redir root encode handle handle_path route header log tls php_fastcgi rewrite try_files basic_auth import templates request_body uri vars map bind metrics skip_log abort error forward_auth handle_errors invoke method tracing".split(" ")
+  const TF_WORDS = "resource data variable output locals module provider terraform required_providers required_version backend source version count for_each depends_on lifecycle provisioner dynamic content create_before_destroy prevent_destroy ignore_changes description default type sensitive validation condition error_message value nullable var. local. module. data. each.key each.value count.index path.module path.root terraform.workspace string number bool list map set object tuple any tags name region ami instance_type".split(" ")
+  const JENKINS_WORDS = "pipeline agent any none label docker stages stage steps post always success failure unstable changed cleanup environment options parameters triggers tools when branch expression allOf anyOf not parallel matrix script sh bat echo checkout scm git dir withCredentials credentials sleep timeout retry error archiveArtifacts junit input build node def string booleanParam choice text password cron pollSCM buildDiscarder disableConcurrentBuilds skipDefaultCheckout timestamps".split(" ")
   const split = (s) => s.split(" ")
 
   function candidatesFor(flavor, path, atValue, valueKey) {
@@ -352,6 +499,32 @@
         if (depth === 3 && path[2] === "permissions") return split(GHA.permissions)
       }
       if (path[path.length - 1] === "steps" || (path[0] === "jobs" && path.indexOf("steps") >= 0 && path.length === path.indexOf("steps") + 1)) return split(GHA.step)
+      return null
+    }
+    if (flavor === "gitlab-ci") {
+      if (depth === 0) return split("stages variables default workflow include image services before_script after_script cache artifacts")
+      if (depth === 1 && !/^(variables|default|workflow|include|cache|artifacts)$/.test(path[0])) return split(GL_JOB)
+      if (depth === 2 && path[1] === "rules") return split("if changes exists when allow_failure variables")
+      return null
+    }
+    if (flavor === "github-action") {
+      if (depth === 0) return split("name author description inputs outputs runs branding")
+      if (path[0] === "runs" && depth === 1) return split("using main pre post steps image entrypoint args env pre-entrypoint post-entrypoint")
+      if (path[0] === "runs" && path[1] === "steps") return split(GHA.step)
+      if (path[0] === "inputs" && depth === 2) return split("description required default deprecationMessage")
+      if (path[0] === "outputs" && depth === 2) return split("description value")
+      return null
+    }
+    if (flavor === "helm-chart") return depth === 0 ? split("apiVersion name version kubeVersion description type keywords home sources dependencies maintainers icon appVersion deprecated annotations") : null
+    if (flavor === "helm-values") {
+      if (depth === 0) return split("replicaCount image imagePullSecrets nameOverride fullnameOverride serviceAccount podAnnotations podLabels podSecurityContext securityContext service ingress resources livenessProbe readinessProbe autoscaling nodeSelector tolerations affinity env persistence")
+      const last = path[depth - 1]
+      if (last === "image") return split("repository tag pullPolicy")
+      if (last === "service") return split("type port targetPort annotations")
+      if (last === "ingress") return split("enabled className annotations hosts tls")
+      if (last === "resources") return split("limits requests")
+      if (last === "autoscaling") return split("enabled minReplicas maxReplicas targetCPUUtilizationPercentage targetMemoryUtilizationPercentage")
+      if (last === "serviceAccount") return split("create automount annotations name")
       return null
     }
     if (flavor === "kubernetes") {
@@ -431,6 +604,8 @@
     reg("makefile", wordsHint(MAKE_WORDS, true, false))
     reg("gitignore", wordsHint(IGNORE_WORDS, false, false))
     reg("caddyfile", wordsHint(CADDY_DIRECTIVES, true, false))
+    reg("terraform", wordsHint(TF_WORDS, false, false))
+    reg("groovy", wordsHint(JENKINS_WORDS, false, false))
     reg("nginx", function (cm, options) {
       const lists = root.MSTLint && root.MSTLint._core.lists
       return lists && lists.nginx ? wordsHint(lists.nginx, true, false)(cm, options) : (root.CodeMirror.hint.anyword ? root.CodeMirror.hint.anyword(cm, options) : null)
@@ -438,5 +613,5 @@
   }
 
   // Merge extra extensions into the shared map used for download names.
-  if (root.MSTLang && root.MSTLang.EXTENSIONS) Object.assign(root.MSTLang.EXTENSIONS, { gitignore: "gitignore", makefile: "mk", caddyfile: "caddy" })
+  if (root.MSTLang && root.MSTLang.EXTENSIONS) Object.assign(root.MSTLang.EXTENSIONS, { gitignore: "gitignore", makefile: "mk", caddyfile: "caddy", terraform: "tf", groovy: "groovy" })
 })(typeof window !== "undefined" ? window : globalThis)

@@ -79,6 +79,8 @@
                         <option value="dockerfile">Dockerfile</option>
                         <option value="makefile">Makefile</option>
                         <option value="caddyfile">Caddyfile</option>
+                        <option value="terraform">Terraform</option>
+                        <option value="groovy">Groovy</option>
                         <option value="gitignore">.gitignore / .dockerignore</option>
                         <option value="nginx">Nginx</option>
                         <option value="ini">INI</option>
@@ -92,7 +94,7 @@
 
                 <div>
                     <label for="fileNameInput" class="block text-xs text-gray-400 mb-1 ml-1">File name <span class="text-gray-500">(optional, picks the type)</span></label>
-                    <input id="fileNameInput" type="text" maxlength="60" autocomplete="off" spellcheck="false" placeholder="docker-compose.yml, Caddyfile, .env ..."
+                    <input id="fileNameInput" type="text" maxlength="60" autocomplete="off" spellcheck="false" placeholder="docker-compose.yml, main.tf, Jenkinsfile ..."
                         class="w-full bg-gray-800 text-white rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
                     <p id="fileNameHint" class="text-xs text-gray-400 mt-1"></p>
                 </div>
@@ -367,9 +369,12 @@
         <div class="flex h-full w-full" id="editorContainer">
             <div id="lineNumbers" class="text-gray-500 select-none font-mono"></div>
             <textarea id="pasteArea" class="flex-grow text-white resize-none outline-none font-mono" wrap="off"></textarea>
-            <div id="lintBar" class="lint-bar hidden">
+            <div id="lintBar" class="lint-bar">
                 <div id="lintPanel" class="lint-panel hidden" role="listbox" aria-label="Problems in this file"></div>
-                <button type="button" id="lintStatus" class="lint-pill" aria-expanded="false" aria-controls="lintPanel"></button>
+                <div class="lint-status-row">
+                    <span id="langBadge" class="lang-badge" title="Language used for highlighting and checks" aria-live="polite"></span>
+                    <button type="button" id="lintStatus" class="lint-pill hidden" aria-expanded="false" aria-controls="lintPanel"></button>
+                </div>
             </div>
         </div>
     </main>
@@ -430,6 +435,7 @@
     <script src="{{ static_base_url }}/js/lint-langs.js"></script>
     <script src="{{ static_base_url }}/js/lint-langs2.js"></script>
     <script src="{{ static_base_url }}/js/lint-files.js"></script>
+    <script src="{{ static_base_url }}/js/lint-devops.js"></script>
     <script src="{{ static_base_url }}/js/format.js"></script>
     <script src="{{ static_base_url }}/js/script.js"></script>
     <script src="{{ static_base_url }}/js/prefix-search.js"></script>

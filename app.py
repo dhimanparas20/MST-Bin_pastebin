@@ -43,7 +43,7 @@ ALLOWED_LANGUAGES = {
     'json', 'bash', 'c', 'cpp', 'csharp', 'java', 'go', 'rust', 'sql',
     'yaml', 'xml', 'markdown', 'php', 'ruby', 'kotlin', 'swift', 'lua',
     'perl', 'dockerfile', 'nginx', 'ini', 'toml', 'env', 'log',
-    'gitignore', 'makefile', 'caddyfile'
+    'gitignore', 'makefile', 'caddyfile', 'terraform', 'groovy'
 }
 IP_REGEX = re.compile(r'^\d{1,3}(\.\d{1,3}){3}$|^[a-fA-F0-9:]+$')
 # Prefixes exclude "_" so the separator in "<prefix>_<id>" is unambiguous.
