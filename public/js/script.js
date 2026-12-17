@@ -80,7 +80,10 @@ document.addEventListener("DOMContentLoaded", () => {
     ini: "text/x-ini",
     toml: "text/x-toml",
     env: "text/x-dotenv",
-    log: "text/x-log"
+    log: "text/x-log",
+    gitignore: "text/x-gitignore",
+    makefile: "text/x-makefile",
+    caddyfile: "text/x-caddyfile"
   }
 
   const DYNAMIC_MODES = {
@@ -141,9 +144,16 @@ document.addEventListener("DOMContentLoaded", () => {
       "Ctrl-K Ctrl-0": "foldAll", "Cmd-K Cmd-0": "foldAll",
       "Ctrl-K Ctrl-J": "unfoldAll", "Cmd-K Cmd-J": "unfoldAll",
       "F8": () => gotoProblem(1), "Shift-F8": () => gotoProblem(-1),
-      "Shift-Alt-F": () => formatNow()
+      "Shift-Alt-F": () => formatNow(),
+      "Ctrl-F": () => findBar && findBar.open(false), "Cmd-F": () => findBar && findBar.open(false),
+      "Shift-Ctrl-F": () => findBar && findBar.open(false), "Shift-Cmd-F": () => findBar && findBar.open(false),
+      "Ctrl-H": () => findBar && findBar.open(true), "Cmd-Alt-F": () => findBar && findBar.open(true),
+      "Shift-Ctrl-H": () => findBar && findBar.open(true), "Shift-Cmd-H": () => findBar && findBar.open(true),
+      "F3": () => findBar && findBar.next(), "Shift-F3": () => findBar && findBar.prev(),
+      "Esc": (cm) => (findBar && findBar.isOpen() ? findBar.close() : CodeMirror.Pass)
     })
   })
+  const findBar = window.MSTFindBar ? window.MSTFindBar.attach(editor, document.getElementById("editorContainer")) : null
 
   // ===== CODE CHECKS (lint) AND AUTO-FORMAT =====
   const lintToggle = document.getElementById("lintToggle")
@@ -231,7 +241,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function lintAnnotations(text, done) {
     const language = effectiveLanguage
-    window.MSTLint.check(text, language).then((result) => {
+    const flavor = window.MSTFiles ? window.MSTFiles.flavorFor(activeTab ? activeTab.name : "", language, text) : ""
+    window.MSTLint.check(text, language, flavor).then((result) => {
       // A newer edit or language switch already changed the document: drop this answer.
       if (text !== editor.getValue() || language !== effectiveLanguage) { done([]); return }
       lintIssues = result.issues
@@ -248,7 +259,10 @@ document.addEventListener("DOMContentLoaded", () => {
   function applyLintState() {
     const wrapper = editor.getWrapperElement()
     const active = lintActive()
+    const wasOff = wrapper.classList.contains("lint-off")
     wrapper.classList.toggle("lint-off", !active)
+    // The lint gutter has a width: re-measure so text never slides under the line numbers.
+    if (wasOff === active) editor.refresh()
     if (active) {
       if (!editor.state.lint) editor.setOption("lint", { getAnnotations: lintAnnotations, async: true, delay: 450, tooltips: true })
       else editor.performLint()
@@ -270,7 +284,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!window.MSTFormat || !window.MSTFormat.supports(language)) return false
     const text = doc.getValue()
     if (window.MSTLint && window.MSTLint.supports(language)) {
-      const check = await window.MSTLint.check(text, language)
+      const check = await window.MSTLint.check(text, language, window.MSTFiles ? window.MSTFiles.flavorFor(doc === editor.getDoc() && activeTab ? activeTab.name : (tabs.find((t) => t.doc === doc) || {}).name, language, text) : "")
       if (check.issues.some((i) => i.severity === "error")) {
         if (!silent) showFormatNote("Fix the errors first: code with errors is not reformatted.")
         return false
@@ -338,13 +352,40 @@ document.addEventListener("DOMContentLoaded", () => {
     return checks.reduce((count, re) => count + (re.test(sample) ? 1 : 0), 0)
   }
 
-  function detectLanguage(code) {
+  // highlight.js scores short Python snippets as Java/Ruby/etc. Python's own constructs
+  // (from..import, def/class/if/for headers ending in ":", elif/except) are reliable signals.
+  const PY_STRONG = [
+    /^from\s+[\w.]+\s+import\s+\S/m,
+    /^\s*(?:async\s+)?def\s+\w+\s*\([^\n]*\)\s*(?:->[^\n:]+)?:\s*(?:#.*)?$/m,
+    /^\s*class\s+\w+[^\n{;]*:\s*(?:#.*)?$/m,
+    /^\s*(?:elif|except)\b[^\n{;]*:\s*(?:#.*)?$/m,
+    /^\s*(?:else|try|finally)\s*:\s*(?:#.*)?$/m,
+    /^\s*(?:if|while)\s+[^\n{;]*(?:==|!=|<=|>=|\bnot\b|\band\b|\bor\b|\bin\b|\bis\b|\w\([^)\n]*\))[^\n{;]*:\s*(?:#.*)?$/m,
+    /^\s*for\s+\w+(?:\s*,\s*\w+)*\s+in\s+[^\n{;]+:\s*(?:#.*)?$/m,
+    /^\s*with\s+[^\n{;]+\sas\s+\w+\s*:\s*$/m
+  ]
+  const PY_WEAK = [/^import\s+[\w.]+(?:\s+as\s+\w+)?\s*$/m, /\bprint\s*\(/, /\b(?:None|True|False)\b/, /\bself\b/, /^\s*pass\s*$/m, /\bf["'][^"'\n]*\{/]
+  function looksLikePython(sample) {
+    if (/^\s*(?:function|const|let|var)\s|=>|^\s*#include\b/m.test(sample)) return false
+    if (PY_STRONG.some((re) => re.test(sample))) return true
+    return PY_WEAK.filter((re) => re.test(sample)).length >= 2 && !/[;{]\s*$/m.test(sample)
+  }
+
+  function detectLanguage(code, name) {
+    // A recognised file name (docker-compose.yml, Caddyfile, .env, ...) decides the type.
+    const named = name && window.MSTFiles ? window.MSTFiles.fromName(name) : null
+    if (named && MODE_MAP.hasOwnProperty(named.language)) return named.language
     if (!code || !code.trim()) return null
     const sample = code.substring(0, 5000)
+    // Structural checks that are certain: valid JSON, an HTML document or block.
+    const trimmed = sample.trim()
+    if (/^[\[{]/.test(trimmed)) { try { JSON.parse(trimmed); return "json" } catch (e) { /* not JSON */ } }
+    if (/^<!doctype html/i.test(trimmed) || (/^<(?:html|head|body|div|section|main|nav|header|footer|form|table|ul|ol|p|h[1-6])\b[^>]*>/i.test(trimmed) && /<\/[a-z]/i.test(trimmed))) return "html"
     // .env / INI / TOML / logs: highlight.js does not tell these apart reliably.
     const extra = window.MSTLang ? window.MSTLang.detect(sample) : null
     if (extra) return extra
     if (markdownSignals(sample) >= 3) return "markdown"
+    if (looksLikePython(sample)) return "python"
     const result = hljs.highlightAuto(sample)
     if (result.relevance >= 3 && result.language) {
       let lang = HLJS_ALIAS_MAP[result.language] || result.language
@@ -362,9 +403,11 @@ document.addEventListener("DOMContentLoaded", () => {
     effectiveLanguage = language
     if (!statusOnly) document.dispatchEvent(new Event("mstbin:languagechange"))
     const label = languageSelect.querySelector(`option[value="${language}"]`).textContent
+    const flavor = window.MSTFiles ? window.MSTFiles.flavorFor(activeTab ? activeTab.name : "", language, editor.getValue()) : ""
+    const flavorLabel = flavor && window.MSTFiles.FLAVOR_LABELS[flavor] ? ` (${window.MSTFiles.FLAVOR_LABELS[flavor]})` : ""
     languageStatus.textContent = currentLanguage === "auto"
-      ? (language === "plaintext" ? "Auto-detecting as you type" : `Detected: ${label}`)
-      : `Live highlighting: ${label}`
+      ? (language === "plaintext" ? "Auto-detecting as you type" : `Detected: ${label}${flavorLabel}`)
+      : `Live highlighting: ${label}${flavorLabel}`
     if (activeLanguage === language) return
     activeLanguage = language
     const requestId = ++modeRequestId
@@ -410,7 +453,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function autoDetectAndSwitch() {
     const code = editor.getValue()
-    const detected = detectLanguage(code)
+    const detected = detectLanguage(code, activeTab ? activeTab.name : "")
     setEditorMode(detected || "plaintext")
   }
 
@@ -448,6 +491,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const fileTabsEl = document.getElementById("fileTabs")
   const EXTENSIONS = (window.MSTLang && window.MSTLang.EXTENSIONS) || {}
   const tabs = []
+  const fileNameInput = document.getElementById("fileNameInput")
+  const fileNameHint = document.getElementById("fileNameHint")
   let activeTab = null
   let renamingTab = null
 
@@ -466,12 +511,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function resolveTabLanguage(tab) {
     const choice = tabChoice(tab)
-    return choice === "auto" ? (detectLanguage(tab.doc.getValue()) || "plaintext") : choice
+    return choice === "auto" ? (detectLanguage(tab.doc.getValue(), tab.name) || "plaintext") : choice
   }
 
   function newTab(text, choice, name, doc) {
     const tab = { name: cleanFileName(name), choice: validChoice(choice), effective: "plaintext", doc: doc || CodeMirror.Doc(text || "", null) }
-    tab.effective = tab.choice === "auto" ? (detectLanguage(tab.doc.getValue()) || "plaintext") : tab.choice
+    tab.effective = tab.choice === "auto" ? (detectLanguage(tab.doc.getValue(), tab.name) || "plaintext") : tab.choice
     return tab
   }
 
@@ -535,7 +580,8 @@ document.addEventListener("DOMContentLoaded", () => {
       if (commit) tab.name = cleanFileName(input.value)
       renamingTab = null
       renderTabs()
-      scheduleDraft()
+      if (commit && tab === activeTab) onNameChanged()
+      else scheduleDraft()
       editor.focus()
     }
     input.addEventListener("keydown", (e) => {
@@ -587,6 +633,40 @@ document.addEventListener("DOMContentLoaded", () => {
       if (tab) { switchTab(tab); scheduleDraft() }
     })
     fileTabsEl.appendChild(add)
+    syncFileName()
+  }
+
+  // The File name field mirrors the active tab's name; a recognised name picks the file type.
+  function syncFileName() {
+    if (!fileNameInput || !activeTab) return
+    if (document.activeElement !== fileNameInput) fileNameInput.value = activeTab.name || ""
+    if (window.MSTFiles) window.MSTFiles.context.name = activeTab.name || ""
+    updateFileHint()
+  }
+  function updateFileHint() {
+    if (!fileNameHint || !activeTab) return
+    const named = window.MSTFiles && activeTab.name ? window.MSTFiles.fromName(activeTab.name) : null
+    if (!activeTab.name) { fileNameHint.textContent = ""; return }
+    if (!named) { fileNameHint.textContent = "Not a known file name: using the selected language."; return }
+    const opt = languageSelect.querySelector(`option[value="${named.language}"]`)
+    const what = (named.flavor && window.MSTFiles.FLAVOR_LABELS[named.flavor]) || (opt ? opt.textContent : named.language)
+    fileNameHint.textContent = currentLanguage === "auto" ? `Recognised: ${what}` : `Recognised as ${what}. Auto Detect is off, so the language you picked is used.`
+  }
+  let nameTimer = null
+  function onNameChanged() {
+    if (window.MSTFiles && activeTab) window.MSTFiles.context.name = activeTab.name || ""
+    updateFileHint()
+    renderTabs()
+    scheduleDraft()
+    clearTimeout(nameTimer)
+    nameTimer = setTimeout(() => {
+      if (currentLanguage === "auto") autoDetectAndSwitch()
+      else document.dispatchEvent(new Event("mstbin:languagechange"))
+    }, 250)
+  }
+  if (fileNameInput) {
+    fileNameInput.addEventListener("input", () => { if (activeTab) { activeTab.name = cleanFileName(fileNameInput.value); onNameChanged() } })
+    fileNameInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); editor.focus() } })
   }
 
   // Replace all tabs, e.g. from a restored draft or "Edit as new".
@@ -612,7 +692,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ready: () => true,
     getText: () => editor.getValue(),
     getLanguage: () => effectiveLanguage,
-    resolveLanguage: () => (currentLanguage === "auto" ? (detectLanguage(editor.getValue()) || "plaintext") : currentLanguage),
+    resolveLanguage: () => (currentLanguage === "auto" ? (detectLanguage(editor.getValue(), activeTab ? activeTab.name : "") || "plaintext") : currentLanguage),
     getTitle: () => (document.getElementById("pasteHeading").value || "").trim(),
     getFileName: () => (tabs.length > 1 ? tabDisplayName(activeTab) : ""),
     getKey: () => ""
@@ -821,7 +901,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const multi = tabs.length > 1
     if (!multi && !data.trim()) { alert("Please enter some text before saving."); return }
-    if (!heading) heading = "My Paste"
+    if (!heading) heading = (!multi && activeTab && activeTab.name) || "My Paste"
 
     if (customKey) {
       customKey = customKey.replace(/\s+/g, "-")
@@ -831,7 +911,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (prefix && !PREFIX_RE.test(prefix)) { alert("Prefix must be 1-15 characters (a-z, A-Z, 0-9, -)"); return }
 
     let lang = currentLanguage
-    if (lang === "auto") { const detected = detectLanguage(data); lang = detected || "plaintext" }
+    if (lang === "auto") { const detected = detectLanguage(data, activeTab ? activeTab.name : ""); lang = detected || "plaintext" }
 
     let body
     if (multi) {

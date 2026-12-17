@@ -470,31 +470,38 @@
 
   function supports(language) { return !!checkers[language] }
 
-  function checkSync(text, language) {
+  const flavors = {}
+
+  function checkSync(text, language, flavor) {
     const fn = checkers[language]
     if (!fn) return { issues: [], note: "unsupported" }
     if (text.length > MAX_CHARS) return { issues: [], note: "too-large" }
     if (!text.trim()) return { issues: [], note: "empty" }
     const rep = new Report(text)
-    try { fn(rep, text) } catch (e) {
+    rep.flavor = flavor || ""
+    try {
+      fn(rep, text)
+      // Flavor rules (docker-compose, package.json, ...) only run when the base file parses.
+      if (flavor && flavors[flavor] && !rep.items.some((i) => i.sev === "error")) flavors[flavor](rep, text)
+    } catch (e) {
       if (typeof console !== "undefined") console.warn("MSTLint:", e)
       return { issues: [], note: "error" }
     }
     return { issues: rep.result(), note: "" }
   }
 
-  async function check(text, language) {
-    if (!checkers[language] || text.length > MAX_CHARS) return checkSync(text, language)
+  async function check(text, language, flavor) {
+    if (!checkers[language] || text.length > MAX_CHARS) return checkSync(text, language, flavor)
     const need = (NEEDS[language] || []).slice()
     if (language === "html" && /<script\b/i.test(text)) need.push("acorn")
     await Promise.all(need.map(ensureLib))
-    return checkSync(text, language)
+    return checkSync(text, language, flavor)
   }
 
   const api = {
     check, checkSync, supports,
     _setLib: (name, lib) => { libs[name] = lib },
-    _core: { libs, checkers, CFG, Report, scan, matchClose, lev, closest, isWord, PAIRS, CLOSER }
+    _core: { libs, checkers, flavors, CFG, Report, scan, matchClose, lev, closest, isWord, PAIRS, CLOSER }
   }
   if (typeof module === "object" && module.exports) module.exports = api
   root.MSTLint = api

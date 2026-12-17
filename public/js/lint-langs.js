@@ -9,12 +9,13 @@
     const n = text.length
     let i = 0
     let fatal = null
+    const lenient = rep.flavor === "jsonc" || rep.flavor === "tsconfig"
     const err = (pos, len, msg) => { if (!fatal) fatal = { pos, len, msg } }
     function ws() {
       for (;;) {
         while (i < n && /\s/.test(text[i])) i++
-        if (text.startsWith("//", i)) { let e = text.indexOf("\n", i); if (e < 0) e = n; rep.add(i, i + 2, "error", "Comments are not allowed in JSON", "json"); i = e; continue }
-        if (text.startsWith("/*", i)) { const e = text.indexOf("*/", i + 2); rep.add(i, i + 2, "error", "Comments are not allowed in JSON", "json"); i = e < 0 ? n : e + 2; continue }
+        if (text.startsWith("//", i)) { let e = text.indexOf("\n", i); if (e < 0) e = n; if (!lenient) rep.add(i, i + 2, "error", "Comments are not allowed in JSON", "json"); i = e; continue }
+        if (text.startsWith("/*", i)) { const e = text.indexOf("*/", i + 2); if (!lenient) rep.add(i, i + 2, "error", "Comments are not allowed in JSON", "json"); i = e < 0 ? n : e + 2; continue }
         return
       }
     }
@@ -87,7 +88,7 @@
           const comma = i
           i++
           ws()
-          if (text[i] === "}") { rep.add(comma, comma + 1, "error", "Trailing comma is not allowed in JSON", "json"); i++; return true }
+          if (text[i] === "}") { if (!lenient) rep.add(comma, comma + 1, "error", "Trailing comma is not allowed in JSON", "json"); i++; return true }
           continue
         }
         if (text[i] === "}") { i++; return true }
@@ -110,7 +111,7 @@
           const comma = i
           i++
           ws()
-          if (text[i] === "]") { rep.add(comma, comma + 1, "error", "Trailing comma is not allowed in JSON", "json"); i++; return true }
+          if (text[i] === "]") { if (!lenient) rep.add(comma, comma + 1, "error", "Trailing comma is not allowed in JSON", "json"); i++; return true }
           continue
         }
         if (text[i] === "]") { i++; return true }
@@ -473,6 +474,7 @@
 
   // ---------- nginx ----------
   const NGINX = "accept_mutex access_log add_header add_trailer alias allow auth_basic auth_basic_user_file auth_request autoindex client_body_buffer_size client_body_timeout client_header_buffer_size client_max_body_size daemon default_type deny error_log error_page etag events expires fastcgi_buffers fastcgi_index fastcgi_param fastcgi_pass geo gzip gzip_comp_level gzip_min_length gzip_proxied gzip_types gzip_vary http if include index internal ip_hash keepalive keepalive_timeout least_conn limit_conn limit_req limit_req_zone listen location log_format map return rewrite root send_timeout sendfile server server_name server_tokens set ssl_certificate ssl_certificate_key ssl_ciphers ssl_prefer_server_ciphers ssl_protocols ssl_session_cache ssl_session_timeout stub_status tcp_nodelay tcp_nopush try_files types types_hash_max_size upstream user worker_connections worker_processes worker_rlimit_nofile pid proxy_buffering proxy_cache proxy_connect_timeout proxy_http_version proxy_pass proxy_read_timeout proxy_redirect proxy_send_timeout proxy_set_header proxy_ssl_verify real_ip_header set_real_ip_from uwsgi_pass grpc_pass charset charset_map large_client_header_buffers resolver ssl_stapling ssl_dhparam http2 ssl_trusted_certificate".split(" ")
+  core.lists = Object.assign(core.lists || {}, { nginx: NGINX, docker: [...DOCKER] })
   checkers.nginx = function (rep, text) {
     const code = scan(rep, text, CFG.nginx)
     const n = code.length

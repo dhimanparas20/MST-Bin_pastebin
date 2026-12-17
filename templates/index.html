@@ -77,6 +77,9 @@
                         <option value="lua">Lua</option>
                         <option value="perl">Perl</option>
                         <option value="dockerfile">Dockerfile</option>
+                        <option value="makefile">Makefile</option>
+                        <option value="caddyfile">Caddyfile</option>
+                        <option value="gitignore">.gitignore / .dockerignore</option>
                         <option value="nginx">Nginx</option>
                         <option value="ini">INI</option>
                         <option value="toml">TOML</option>
@@ -85,6 +88,13 @@
                     </select>
                     <p id="languageStatus" class="text-xs text-gray-300 mt-2" role="status">Auto-detecting as you type</p>
                     <p id="editorHelp" class="text-xs text-gray-400 mt-1">Live syntax colors &amp; smart indentation. Ctrl+Space for suggestions; Enter/Tab to accept, Esc to dismiss.</p>
+                </div>
+
+                <div>
+                    <label for="fileNameInput" class="block text-xs text-gray-400 mb-1 ml-1">File name <span class="text-gray-500">(optional, picks the type)</span></label>
+                    <input id="fileNameInput" type="text" maxlength="60" autocomplete="off" spellcheck="false" placeholder="docker-compose.yml, Caddyfile, .env ..."
+                        class="w-full bg-gray-800 text-white rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+                    <p id="fileNameHint" class="text-xs text-gray-400 mt-1"></p>
                 </div>
 
                 <label for="wordWrap" class="flex items-center gap-2 text-sm text-gray-200 cursor-pointer py-2">
@@ -316,7 +326,7 @@
                 </li>
                 <li class="flex items-start gap-2">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-green-300 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-                    <span><strong>Code checks &amp; auto-format</strong> &mdash; Wavy red, orange and blue underlines mark syntax errors, warnings and hints as you type (hover for the reason). Click the problem count to list them; F8 / Shift+F8 step through. Saving tidies JSON, Python, JS/TS, HTML, CSS, YAML and Markdown unless you turn it off in the sidebar; Shift+Alt+F formats on demand.</span>
+                    <span><strong>Code checks &amp; auto-format</strong> &mdash; Wavy red, orange and blue underlines mark syntax errors, warnings and hints as you type (hover for the reason). Click the problem count to list them; F8 / Shift+F8 step through. File names such as <em>docker-compose.yml</em>, <em>Caddyfile</em>, <em>.env</em>, <em>nginx.conf</em>, <em>.gitignore</em>, <em>Makefile</em>, <em>package.json</em> or <em>tsconfig.json</em> pick the type and add file-specific checks and suggestions. Saving tidies JSON, Python, JS/TS, HTML, CSS, YAML and Markdown unless you turn it off in the sidebar; Shift+Alt+F formats on demand.</span>
                 </li>
                 <li class="flex items-start gap-2">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-green-300 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
@@ -409,6 +419,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/html-hint.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
     <script src="{{ static_base_url }}/js/lang-extra.js"></script>
+    <script src="{{ static_base_url }}/js/filetypes.js"></script>
+    <script src="{{ static_base_url }}/js/find-bar.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
     <script src="{{ static_base_url }}/js/extras.js"></script>
@@ -417,6 +429,7 @@
     <script src="{{ static_base_url }}/js/lint-js.js"></script>
     <script src="{{ static_base_url }}/js/lint-langs.js"></script>
     <script src="{{ static_base_url }}/js/lint-langs2.js"></script>
+    <script src="{{ static_base_url }}/js/lint-files.js"></script>
     <script src="{{ static_base_url }}/js/format.js"></script>
     <script src="{{ static_base_url }}/js/script.js"></script>
     <script src="{{ static_base_url }}/js/prefix-search.js"></script>
