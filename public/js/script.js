@@ -370,6 +370,14 @@ document.addEventListener("DOMContentLoaded", () => {
     /^\s*with\s+[^\n{;]+\sas\s+\w+\s*:\s*$/m
   ]
   const PY_WEAK = [/^import\s+[\w.]+(?:\s+as\s+\w+)?\s*$/m, /\bprint\s*\(/, /\b(?:None|True|False)\b/, /\bself\b/, /^\s*pass\s*$/m, /\bf["'][^"'\n]*\{/]
+  // A Dockerfile starts with FROM (optionally after ARG/comments) and then uses other instructions.
+  function looksLikeDockerfile(sample) {
+    const body = sample.replace(/^(?:[ \t]*(?:#[^\n]*|ARG[ \t][^\n]*)?\n)*/i, "")
+    const m = /^[ \t]*FROM[ \t]+\S+[^\n]*(?:\n|$)/i.exec(body)
+    if (!m || /\bimport\b/.test(m[0])) return false
+    const rest = body.slice(m[0].length)
+    return !rest.trim() || /^[ \t]*(?:RUN|CMD|COPY|ADD|ENV|WORKDIR|EXPOSE|ENTRYPOINT|LABEL|USER|VOLUME|HEALTHCHECK|ARG|SHELL|STOPSIGNAL|ONBUILD|FROM)[ \t]/im.test(rest)
+  }
   function looksLikePython(sample) {
     if (/^\s*(?:function|const|let|var)\s|=>|^\s*#include\b/m.test(sample)) return false
     if (PY_STRONG.some((re) => re.test(sample))) return true
@@ -386,6 +394,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const trimmed = sample.trim()
     if (/^[\[{]/.test(trimmed)) { try { JSON.parse(trimmed); return "json" } catch (e) { /* not JSON */ } }
     if (/^<!doctype html/i.test(trimmed) || (/^<(?:html|head|body|div|section|main|nav|header|footer|form|table|ul|ol|p|h[1-6])\b[^>]*>/i.test(trimmed) && /<\/[a-z]/i.test(trimmed))) return "html"
+    if (looksLikeDockerfile(sample)) return "dockerfile"
     // .env / INI / TOML / logs: highlight.js does not tell these apart reliably.
     const extra = window.MSTLang ? window.MSTLang.detect(sample) : null
     if (extra) return extra
