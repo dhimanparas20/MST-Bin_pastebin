@@ -128,7 +128,8 @@
       if (!/(^|\n)\s*(steps|stages|parallel|matrix)\s*\{/.test(b)) {
         const ln = code.slice(0, m.index).split("\n").length - 1
         const col = tlines[ln].indexOf("stage")
-        rep.at(ln, Math.max(0, col), Math.max(0, col) + 5, "error", "Stage '" + m[2] + "' needs a 'steps { }' block", "jenkins")
+        const nm = /stage\s*\(\s*(['"])([^'"\n]*)\1/.exec(text.slice(m.index))
+        rep.at(ln, Math.max(0, col), Math.max(0, col) + 5, "error", "Stage '" + (nm ? nm[2] : "") + "' needs a 'steps { }' block", "jenkins")
       }
     }
     // credentials written into the file
